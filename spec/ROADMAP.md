@@ -1,7 +1,7 @@
 # Роадмап
 
-Статус проекта: `Release-ready; publication in progress`
-Следующая задача: опубликовать GitHub repository и Vercel preview.
+Статус проекта: `Published to GitHub and deployed to Vercel`
+Следующая задача: подключить production CRM и при необходимости настроить домен.
 
 ## Как обновлять
 
