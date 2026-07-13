@@ -1,0 +1,19 @@
+{
+  "id": "atrium-01-visthetique",
+  "title": "Modern Coastal Hillside Villa",
+  "author": "Visthétique",
+  "source": "https://sketchfab.com/3d-models/modern-coastal-hillside-villa-7aa1124e2f0a4013a16f61404deb8259",
+  "license": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "spdx": "CC-BY-4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "sourceFile": "assets/source/atrium-01/modern-coastal-hillside-villa-master.glb",
+  "changes": [
+    "Converted embedded textures to WebP and resized for web delivery.",
+    "Applied mesh simplification and Meshopt compression.",
+    "Removed non-critical props from the mobile delivery.",
+    "Normalized scene scale and origin.",
+    "Renamed configurable material roles for the ATRIUM 01 experience."
+  ]
+}
