@@ -59,9 +59,7 @@ export function readCapabilitySnapshot(): CapabilitySnapshot {
     coarsePointer: window.matchMedia("(pointer: coarse)").matches,
     deviceMemory: navigatorWithMemory.deviceMemory,
     hardwareConcurrency: navigator.hardwareConcurrency,
-    reducedMotion: window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches,
+    reducedMotion: false,
     viewportWidth: window.innerWidth,
     webgl2: supportsWebGL2(),
   };

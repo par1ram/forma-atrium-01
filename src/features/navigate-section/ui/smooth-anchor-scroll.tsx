@@ -181,18 +181,13 @@ export function SmoothAnchorScroll() {
 
       initialHashHandled = true;
       cancelAnimationFrame(initialHashFrame);
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
       const targetTop = getTargetTop(target);
       const distance = Math.abs(targetTop - window.scrollY);
       event.preventDefault();
       window.history.pushState(null, "", hash);
 
       animateScroll({
-        duration: reducedMotion
-          ? Math.min(640, Math.max(480, distance * 0.1))
-          : Math.min(1800, Math.max(720, distance * 0.34)),
+        duration: Math.min(1800, Math.max(720, distance * 0.34)),
         shouldFocus: event.detail === 0,
         target,
         targetTop,

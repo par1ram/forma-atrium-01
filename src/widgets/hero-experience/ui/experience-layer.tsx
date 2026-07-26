@@ -122,7 +122,7 @@ export function ExperienceLayer() {
             ? "forced"
             : "unavailable";
 
-      setReducedMotion(capabilitySnapshot.reducedMotion);
+      setReducedMotion(false);
       setPreference(storedPreference);
       setFallbackReason(reason);
       setMode(selectedMode);
@@ -340,7 +340,7 @@ export function ExperienceLayer() {
         </span>
         {canToggleQuality ? (
           <button
-            className="sr-only min-h-11 rounded-full border border-text/25 bg-ink/70 px-4 py-2 text-text backdrop-blur-md transition-[border-color,color] duration-200 hover:border-text focus:not-sr-only focus:fixed focus:right-layout focus:top-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
+            className="min-h-11 rounded-full border border-text/25 bg-ink/70 px-4 py-2 text-text backdrop-blur-md transition-[background-color,border-color,color] duration-200 hover:border-text hover:bg-text hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
             onClick={handleQualityToggle}
             type="button"
           >
