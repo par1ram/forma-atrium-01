@@ -12,6 +12,8 @@ import {
 import * as THREE from "three";
 import { type GLTFLoader, KTX2Loader } from "three-stdlib";
 
+import { atriumModelPath } from "@/shared/config/three-assets";
+
 import {
   buildingHotspots,
   type HotspotId,
@@ -35,7 +37,6 @@ interface BuildingModelProps {
   reducedMotion: boolean;
 }
 
-const modelPath = "/models/atrium-01/atrium-01-ultra.glb";
 const ktx2Loader = new KTX2Loader().setTranscoderPath("/basis/");
 let ktx2SupportDetected = false;
 
@@ -151,7 +152,7 @@ export function BuildingModel({
     [gl],
   );
   const { scene } = useGLTF(
-    modelPath,
+    atriumModelPath,
     false,
     true,
     extendLoader,

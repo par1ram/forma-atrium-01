@@ -1,12 +1,15 @@
 export const assetBudgets = {
   ultra: {
-    bytes: 98 * 1024 * 1024,
-    drawCalls: 120,
-    gpuBytes: 80 * 1024 * 1024,
+    bytes: 20 * 1024 * 1024,
+    drawCalls: 40,
+    gpuBytes: 8 * 1024 * 1024,
+    textures: 40,
+    triangles: 320_000,
   },
 };
 
 export const assetRequirements = {
+  contentHash: "a5300a60",
   maxNativeTextureDimension: 4096,
   textureMimeType: "image/ktx2",
 };
@@ -95,5 +98,5 @@ export const requiredMaterialRoles = [
 ];
 
 export const modelPaths = {
-  ultra: "public/models/atrium-01/atrium-01-ultra.glb",
+  ultra: "public/models/atrium-01/atrium-01-ultra-a5300a60.glb",
 };
