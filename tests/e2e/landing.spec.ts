@@ -41,7 +41,7 @@ function createEmptyGlb() {
 const emptyGlb = createEmptyGlb();
 
 async function mockUltraModel(page: Page, delayMs = 0) {
-  await page.route("**/atrium-01-ultra.glb", async (route) => {
+  await page.route("**/atrium-01-ultra-a5300a60.glb", async (route) => {
     if (delayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
@@ -548,7 +548,7 @@ test("legacy low query still loads the maximum model in one canvas", async ({
   });
 
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/models/atrium-01/atrium-01-ultra.glb"),
+    response.url().endsWith("/models/atrium-01/atrium-01-ultra-a5300a60.glb"),
   );
 
   await page.goto("/?experience=low");
@@ -578,7 +578,7 @@ test("forced high tier loads the maximum model in one canvas", async ({
 }) => {
   await mockUltraModel(page);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/models/atrium-01/atrium-01-ultra.glb"),
+    response.url().endsWith("/models/atrium-01/atrium-01-ultra-a5300a60.glb"),
   );
 
   await page.goto("/?experience=high");

@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
@@ -27,6 +28,11 @@ import {
 } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
 
+import {
+  assetRequirements,
+  modelPaths,
+} from "./atrium-asset-contract.mjs";
+
 const execFileAsync = promisify(execFile);
 
 const sourcePath = resolve(
@@ -34,7 +40,8 @@ const sourcePath = resolve(
 );
 
 const delivery = {
-  output: resolve("public/models/atrium-01/atrium-01-ultra.glb"),
+  contentHash: assetRequirements.contentHash,
+  output: resolve(modelPaths.ultra),
 };
 
 const materialRoles = new Map([
@@ -68,6 +75,13 @@ const treeRootPatterns = [
   /^Oak\+Tree_260112$/,
 ];
 
+const hiddenInteriorPatterns = [
+  /^Cylinder_Couch_0$/,
+  /^DiningTable\.001_/,
+  /^Faucet1_/,
+  /^Faucet2_/,
+];
+
 function disposeNodeTree(node) {
   for (const child of [...node.listChildren()]) {
     disposeNodeTree(child);
@@ -93,12 +107,44 @@ function removeTrees(document) {
   console.log(`tree groups removed: ${treeRoots.length}`);
 }
 
+function removeHiddenInteriorDetails(document) {
+  const hiddenNodes = document
+    .getRoot()
+    .listNodes()
+    .filter((node) =>
+      hiddenInteriorPatterns.some((pattern) => pattern.test(node.getName())),
+    );
+
+  for (const node of hiddenNodes) {
+    disposeNodeTree(node);
+  }
+
+  console.log(`hidden interior nodes removed: ${hiddenNodes.length}`);
+}
+
 function assignMaterialRoles(document) {
   for (const material of document.getRoot().listMaterials()) {
     const role = materialRoles.get(material.getName());
 
     if (role) {
       material.setName(role);
+    }
+  }
+}
+
+function stripRuntimeUnusedTextures(document) {
+  for (const material of document.getRoot().listMaterials()) {
+    if (material.getName() === "MAT_A01_LANDSCAPE_DARK") {
+      material.setBaseColorTexture(null);
+      material.setNormalTexture(null);
+    }
+
+    if (material.getName() === "Rock05" || material.getName() === "Rock08") {
+      material.setBaseColorTexture(null);
+    }
+
+    if (material.getName() === "MAT_A01_WATER_DARK") {
+      material.setMetallicRoughnessTexture(null);
     }
   }
 }
@@ -268,7 +314,9 @@ async function buildDelivery(options) {
 
   removeTrees(document);
   assignMaterialRoles(document);
+  stripRuntimeUnusedTextures(document);
   normalizeScene(document);
+  removeHiddenInteriorDetails(document);
 
   const geometryPreparation = [
     dedup(),
@@ -300,6 +348,17 @@ async function buildDelivery(options) {
   await io.write(options.output, document);
 
   const output = Bun.file(options.output);
+  const contentHash = createHash("sha256")
+    .update(await readFile(options.output))
+    .digest("hex")
+    .slice(0, 8);
+
+  if (contentHash !== options.contentHash) {
+    throw new Error(
+      `Update the immutable asset hash: expected ${options.contentHash}, built ${contentHash}`,
+    );
+  }
+
   console.log(
     `ultra: ${(output.size / 1024 / 1024).toFixed(1)} MiB`,
   );

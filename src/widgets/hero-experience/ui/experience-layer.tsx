@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, preload } from "react-dom";
 
 import {
   readCapabilitySnapshot,
@@ -18,6 +18,7 @@ import {
 } from "@/features/select-experience-mode";
 import { useExperienceStore } from "@/features/explore-building";
 import { analytics } from "@/features/track-analytics";
+import { atriumModelPath } from "@/shared/config/three-assets";
 import { errorReporter } from "@/shared/lib/error-reporting";
 
 const WebGLExperience = dynamic(
@@ -105,6 +106,15 @@ export function ExperienceLayer() {
           : forcedMode === "fallback"
             ? "forced"
             : "unavailable";
+
+      if (selectedMode !== "fallback") {
+        preload(atriumModelPath, {
+          as: "fetch",
+          crossOrigin: "anonymous",
+          fetchPriority: "high",
+          type: "model/gltf-binary",
+        });
+      }
 
       setReducedMotion(false);
       setFallbackReason(reason);

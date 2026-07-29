@@ -12,6 +12,8 @@
   "changes": [
     "Converted embedded textures to maximum-quality mipmapped KTX2/Basis ETC1S at their native resolutions up to 4096 px.",
     "Applied lossless scene cleanup, batching, welding and Meshopt delivery compression without a reduced mobile model.",
+    "Removed texture inputs that the runtime material pipeline deterministically replaces or ignores.",
+    "Removed high-poly interior furniture and plumbing that remain occluded throughout the locked camera route.",
     "Removed the Bonsai, Dogwood and Oak tree props that obscured the villa in the hero composition while preserving the low landscape planting.",
     "Normalized scene scale and origin.",
     "Renamed configurable material roles for the ATRIUM 01 experience."

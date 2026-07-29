@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 
 import { NodeIO } from "@gltf-transform/core";
@@ -32,6 +33,14 @@ for (const quality of ["ultra"]) {
   const file = Bun.file(path);
 
   assert(await file.exists(), `${quality}: GLB is missing`);
+  const contentHash = createHash("sha256")
+    .update(Buffer.from(await file.arrayBuffer()))
+    .digest("hex")
+    .slice(0, 8);
+  assert(
+    contentHash === assetRequirements.contentHash,
+    `${quality}: immutable content hash ${contentHash} does not match ${assetRequirements.contentHash}`,
+  );
 
   const document = await io.read(path);
   const root = document.getRoot();
@@ -103,6 +112,14 @@ for (const quality of ["ultra"]) {
   assert(
     gpuBytes <= assetBudgets[quality].gpuBytes,
     `${quality}: ${gpuBytes} GPU bytes exceeds budget`,
+  );
+  assert(
+    triangles <= assetBudgets[quality].triangles,
+    `${quality}: ${triangles} triangles exceeds budget`,
+  );
+  assert(
+    textures.length <= assetBudgets[quality].textures,
+    `${quality}: ${textures.length} textures exceeds budget`,
   );
 
 }
