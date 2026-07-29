@@ -16,25 +16,19 @@ Header остаётся минимальным: logo, progress/section nav и CT
 
 ## 2. Capability gate
 
-Перед загрузкой 3D клиент определяет:
-
-- наличие WebGL2;
-- reduced motion;
-- coarse pointer;
-- viewport;
-- device memory / hardware concurrency, если доступны;
-- сохранённый manual quality override.
+Перед загрузкой 3D клиент определяет наличие WebGL2.
 
 Результат:
 
-- `high`: desktop experience;
-- `low`: mobile/light experience;
+- `high`: единая максимальная сцена на desktop, tablet и mobile;
 - `fallback`: no-WebGL или критическая ошибка.
 
 Feature detection важнее user-agent sniffing.
 
-Пользователь может вручную выбрать облегчённый режим. Выбор сохраняется в
-versioned local storage.
+Автоматический downgrade, manual quality override и видимый переключатель
+качества отсутствуют. Старый query `experience=low` совместимо переводится в
+`high`. Это утверждённое исключение переопределяет отдельный mobile quality tier
+из `04-visual-system.md`.
 
 ## 3. Loading
 
@@ -73,15 +67,13 @@ HTML остаётся естественно скроллируемым. Scroll 
 
 Пользователь может:
 
-- слегка изменить ракурс в разрешённых пределах;
-- вернуть камеру к сюжетному ракурсу;
 - открыть hotspot;
 - закрыть hotspot;
 - перейти к следующей главе;
 - продолжить без взаимодействия с 3D.
 
-Свободный orbit доступен только в обозначенной фазе Explore и ограничен по
-азимуту, высоте и zoom.
+Камера остаётся режиссируемой scroll story с лёгким pointer parallax. Свободный
+orbit, отдельная фаза Explore и кнопка «Исследовать 3D» отсутствуют.
 
 ## 6. Hotspots
 
@@ -231,7 +223,7 @@ CRM получает:
 ```text
 landing_viewed, hero_cta_clicked, experience_mode_selected
 three_loading_started, three_loading_succeeded, three_loading_failed
-story_chapter_viewed, explore_started, hotspot_opened
+story_chapter_viewed, hotspot_opened
 configurator_viewed, config_option_selected, configuration_reset
 estimate_viewed, lead_form_started, lead_submit_attempted
 lead_submit_succeeded, lead_submit_failed, fallback_used
@@ -273,7 +265,8 @@ Scroll и pointer move не отправляются как поток собы�
 - async statuses используют `aria-live="polite"`;
 - contrast соответствует WCAG AA;
 - zoom страницы не блокируется;
-- reduced motion поддержан функционально, а не одной CSS media query;
+- системный reduced motion не отключает и не понижает 3D-сцену; весь HTML
+  остаётся доступен независимо от Canvas;
 - focus не попадает в скрытые панели;
 - dialogs/sheets управляют focus и scroll.
 
@@ -286,7 +279,13 @@ Scroll и pointer move не отправляются как поток собы�
 - R3F state читается селекторами;
 - frame-loop не меняет React state каждый кадр;
 - inactive/offscreen animation приостанавливается;
-- quality tier может деградировать при устойчивом падении performance;
+- один delivery asset используется на всех экранах без quality downgrade;
+- Canvas использует нативный DPR устройства в диапазоне 1–4, MSAA и `highp`
+  без отдельного mobile override;
+- геометрия сжимается без удаления деталей, текстуры доставляются в KTX2/Basis
+  с mipmaps и сохраняют максимальное нативное разрешение исходника;
+- если master не содержит реальных 8K-карт, апскейл до 8K не выполняется:
+  он увеличивает память без добавления деталей;
 - texture/material/light count контролируется;
 - WebGL context loss обрабатывается переходом в fallback или попыткой
   безопасного восстановления.

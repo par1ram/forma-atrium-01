@@ -52,6 +52,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const usesVercelTelemetry = process.env.VERCEL === "1";
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
@@ -81,8 +82,12 @@ export default function RootLayout({
           type="application/ld+json"
         />
         <SkipLink href="#main-content">К содержанию</SkipLink>
-        <Analytics />
-        <SpeedInsights />
+        {usesVercelTelemetry ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
         {children}
       </body>
     </html>

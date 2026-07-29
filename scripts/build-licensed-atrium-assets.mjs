@@ -1,51 +1,40 @@
-import { mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { execFile } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { promisify } from "node:util";
 
 import { NodeIO } from "@gltf-transform/core";
 import {
   ALL_EXTENSIONS,
   EXTMeshoptCompression,
+  KHRTextureBasisu,
 } from "@gltf-transform/extensions";
 import {
   dedup,
   flatten,
   getBounds,
-  join,
+  join as joinMeshes,
   meshopt,
   prune,
-  simplify,
-  textureCompress,
   weld,
 } from "@gltf-transform/functions";
-import {
-  MeshoptEncoder,
-  MeshoptSimplifier,
-} from "meshoptimizer";
-import sharp from "sharp";
+import { MeshoptEncoder } from "meshoptimizer";
+
+const execFileAsync = promisify(execFile);
 
 const sourcePath = resolve(
   "assets/source/atrium-01/modern-coastal-hillside-villa-master.glb",
 );
 
-const deliveries = {
-  desktop: {
-    output: resolve(
-      "public/models/atrium-01/atrium-01-desktop.glb",
-    ),
-    ratio: 0.68,
-    error: 0.0025,
-    textureSize: 768,
-    textureQuality: 64,
-  },
-  mobile: {
-    output: resolve(
-      "public/models/atrium-01/atrium-01-mobile.glb",
-    ),
-    ratio: 0.28,
-    error: 0.012,
-    textureSize: 512,
-    textureQuality: 62,
-  },
+const delivery = {
+  output: resolve("public/models/atrium-01/atrium-01-ultra.glb"),
 };
 
 const materialRoles = new Map([
@@ -73,58 +62,35 @@ const materialRoles = new Map([
   ["trop_leav_5", "MAT_A01_VEGETATION_SILVER"],
 ]);
 
-const mobileRemovalPatterns = [
-  /^Faucet/,
-  /^DiningTable/,
-  /^OutdoorDiningTable/,
-  /^Porsche/,
-  /^Sphere\.001/,
-  /^sunbed/,
-  /^plants\.(?!$)/,
-  /^ferns 1\.(?!$)/,
-  /^trop_leav [45]\.(?!$)/,
-  /^DogwoodTree\.00[2-4]/,
-  /^rock\.00[4-9]/,
-  /^rock\.01/,
+const treeRootPatterns = [
+  /^Bonsai$/,
+  /^DogwoodTree\.\d{3}$/,
+  /^Oak\+Tree_260112$/,
 ];
 
-const universalRemovalPatterns = [
-  /^Bonsai/,
-  /^DogwoodTree/,
-  /^Oak\+Tree/,
-  /^Porsche/,
-];
-
-function disposeTree(node) {
+function disposeNodeTree(node) {
   for (const child of [...node.listChildren()]) {
-    disposeTree(child);
+    disposeNodeTree(child);
   }
 
   node.dispose();
 }
 
-function removeMobileDetails(document) {
-  for (const node of [...document.getRoot().listNodes()]) {
-    if (
-      mobileRemovalPatterns.some((pattern) =>
+function removeTrees(document) {
+  const treeRoots = document
+    .getRoot()
+    .listNodes()
+    .filter((node) =>
+      treeRootPatterns.some((pattern) =>
         pattern.test(node.getName()),
-      )
-    ) {
-      disposeTree(node);
-    }
-  }
-}
+      ),
+    );
 
-function removeUniversalDetails(document) {
-  for (const node of [...document.getRoot().listNodes()]) {
-    if (
-      universalRemovalPatterns.some((pattern) =>
-        pattern.test(node.getName()),
-      )
-    ) {
-      disposeTree(node);
-    }
+  for (const tree of treeRoots) {
+    disposeNodeTree(tree);
   }
+
+  console.log(`tree groups removed: ${treeRoots.length}`);
 }
 
 function assignMaterialRoles(document) {
@@ -134,14 +100,6 @@ function assignMaterialRoles(document) {
     if (role) {
       material.setName(role);
     }
-  }
-}
-
-function stripMobileDetailTextures(document) {
-  for (const material of document.getRoot().listMaterials()) {
-    material.setNormalTexture(null);
-    material.setOcclusionTexture(null);
-    material.setMetallicRoughnessTexture(null);
   }
 }
 
@@ -169,21 +127,146 @@ function normalizeScene(document) {
   scene.setName("ATRIUM_01_SCENE");
 }
 
-async function buildDelivery(name, options) {
+function getTextureSlots(root, texture) {
+  return texture
+    .getGraph()
+    .listParentEdges(texture)
+    .filter((edge) => edge.getParent() !== root)
+    .map((edge) => edge.getName());
+}
+
+function getSourceExtension(mimeType) {
+  if (mimeType === "image/png") {
+    return "png";
+  }
+
+  if (mimeType === "image/webp") {
+    return "webp";
+  }
+
+  return "jpg";
+}
+
+async function mapConcurrent(items, concurrency, worker) {
+  let nextIndex = 0;
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(concurrency, items.length) },
+      async () => {
+        while (nextIndex < items.length) {
+          const index = nextIndex;
+          nextIndex += 1;
+          await worker(items[index], index);
+        }
+      },
+    ),
+  );
+}
+
+async function encodeTexture({ input, isColor, isNormalMap, output }) {
+  const textureProfile = isNormalMap
+    ? [
+        "-etc1s",
+        "-quality",
+        "100",
+        "-effort",
+        "3",
+        "-normal_map",
+      ]
+    : [
+        "-etc1s",
+        "-quality",
+        "100",
+        "-effort",
+        "3",
+        isColor ? "-srgb" : "-linear",
+      ];
+
+  await execFileAsync(
+    "basisu",
+    [
+      input,
+      "-ktx2",
+      ...textureProfile,
+      "-mipmap",
+      "-quiet",
+      "-output_file",
+      output,
+    ],
+    { maxBuffer: 1024 * 1024 },
+  );
+}
+
+async function compressTextures(document) {
+  const root = document.getRoot();
+  const textures = root.listTextures();
+  const temporaryDirectory = await mkdtemp(
+    join(tmpdir(), "atrium-01-textures-"),
+  );
+
+  try {
+    await execFileAsync("basisu", ["-version"]);
+
+    const work = [];
+
+    for (const [index, texture] of textures.entries()) {
+      const image = texture.getImage();
+
+      if (!image) {
+        continue;
+      }
+
+      const slots = getTextureSlots(root, texture);
+      const name = `texture-${String(index).padStart(3, "0")}`;
+      const input = join(
+        temporaryDirectory,
+        `${name}.${getSourceExtension(texture.getMimeType())}`,
+      );
+      const output = join(temporaryDirectory, `${name}.ktx2`);
+
+      await writeFile(input, image);
+      work.push({
+        input,
+        isColor: slots.includes("baseColorTexture"),
+        isNormalMap: slots.includes("normalTexture"),
+        output,
+        texture,
+      });
+    }
+
+    let completed = 0;
+    const concurrency = Math.min(
+      8,
+      Math.max(4, availableParallelism()),
+    );
+
+    await mapConcurrent(work, concurrency, async (item) => {
+      await encodeTexture(item);
+      item.texture.setImage(await readFile(item.output));
+      item.texture.setMimeType("image/ktx2");
+      completed += 1;
+
+      if (completed % 10 === 0 || completed === work.length) {
+        console.log(`textures: ${completed}/${work.length}`);
+      }
+    });
+
+    document.createExtension(KHRTextureBasisu).setRequired(true);
+  } finally {
+    await rm(temporaryDirectory, { force: true, recursive: true });
+  }
+}
+
+async function buildDelivery(options) {
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({
       "meshopt.encoder": MeshoptEncoder,
-    });
+  });
   const document = await io.read(sourcePath);
 
-  removeUniversalDetails(document);
-
-  if (name === "mobile") {
-    removeMobileDetails(document);
-    stripMobileDetailTextures(document);
-  }
-
+  removeTrees(document);
   assignMaterialRoles(document);
   normalizeScene(document);
 
@@ -191,7 +274,7 @@ async function buildDelivery(name, options) {
     dedup(),
     prune(),
     flatten(),
-    join({ keepNamed: false }),
+    joinMeshes({ keepNamed: false }),
     dedup(),
     prune(),
   ];
@@ -199,19 +282,9 @@ async function buildDelivery(name, options) {
   await document.transform(
     ...geometryPreparation,
     weld(),
-    simplify({
-      simplifier: MeshoptSimplifier,
-      ratio: options.ratio,
-      error: options.error,
-      lockBorder: true,
-    }),
-    textureCompress({
-      encoder: sharp,
-      targetFormat: "webp",
-      resize: [options.textureSize, options.textureSize],
-      quality: options.textureQuality,
-      effort: 5,
-    }),
+  );
+  await compressTextures(document);
+  await document.transform(
     meshopt({
       encoder: MeshoptEncoder,
       level: "high",
@@ -228,13 +301,9 @@ async function buildDelivery(name, options) {
 
   const output = Bun.file(options.output);
   console.log(
-    `${name}: ${(output.size / 1024 / 1024).toFixed(1)} MiB`,
+    `ultra: ${(output.size / 1024 / 1024).toFixed(1)} MiB`,
   );
 }
 
 await MeshoptEncoder.ready;
-await MeshoptSimplifier.ready;
-
-for (const [name, options] of Object.entries(deliveries)) {
-  await buildDelivery(name, options);
-}
+await buildDelivery(delivery);

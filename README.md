@@ -41,3 +41,10 @@ bun run build
 [Modern Coastal Hillside Villa by Visthétique](https://sketchfab.com/3d-models/modern-coastal-hillside-villa-7aa1124e2f0a4013a16f61404deb8259),
 лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Список
 внесённых изменений зафиксирован в `assets/atrium-01.asset.json`.
+
+Для повторной сборки KTX2 delivery нужен `basisu` 2.1+:
+
+```bash
+brew install basis_universal
+bun run assets:build
+```

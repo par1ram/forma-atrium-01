@@ -8,6 +8,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 
 import {
   assetBudgets,
+  assetRequirements,
   modelPaths,
   requiredMaterialRoles,
 } from "./atrium-asset-contract.mjs";
@@ -26,7 +27,7 @@ function assert(condition, message) {
   }
 }
 
-for (const quality of ["desktop", "mobile"]) {
+for (const quality of ["ultra"]) {
   const path = resolve(modelPaths[quality]);
   const file = Bun.file(path);
 
@@ -36,6 +37,7 @@ for (const quality of ["desktop", "mobile"]) {
   const root = document.getRoot();
   const meshes = root.listMeshes();
   const materials = root.listMaterials();
+  const textures = root.listTextures();
   const materialSet = new Set(
     materials.map((material) => material.getName()),
   );
@@ -66,10 +68,27 @@ for (const quality of ["desktop", "mobile"]) {
     assert(materialSet.has(name), `${quality}: missing material ${name}`);
   }
 
+  assert(
+    textures.every(
+      (texture) =>
+        texture.getMimeType() === assetRequirements.textureMimeType,
+    ),
+    `${quality}: every texture must use ${assetRequirements.textureMimeType}`,
+  );
+  const maxNativeTextureDimension = Math.max(
+    ...textures.flatMap((texture) => texture.getSize() ?? [0, 0]),
+  );
+  assert(
+    maxNativeTextureDimension ===
+      assetRequirements.maxNativeTextureDimension,
+    `${quality}: expected native ${assetRequirements.maxNativeTextureDimension}px texture, got ${maxNativeTextureDimension}px`,
+  );
+
   console.log(
     `${quality}: ${(file.size / 1024).toFixed(1)} KiB, ` +
       `${triangles} triangles, ${drawCalls} draw calls, ` +
       `${materials.length} materials, ` +
+      `${textures.length} KTX2 textures up to ${maxNativeTextureDimension}px, ` +
       `${(gpuBytes / 1024).toFixed(1)} KiB geometry memory`,
   );
 

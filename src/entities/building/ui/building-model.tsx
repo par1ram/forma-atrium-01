@@ -3,19 +3,19 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
 } from "react";
 import * as THREE from "three";
+import { type GLTFLoader, KTX2Loader } from "three-stdlib";
 
 import {
   buildingHotspots,
   type HotspotId,
 } from "../model/hotspots";
-
-export type BuildingQuality = "desktop" | "mobile";
 
 interface BuildingModelProps {
   activeHotspot: HotspotId | null;
@@ -32,14 +32,12 @@ interface BuildingModelProps {
   };
   interiorIntensity: number;
   onReady: () => void;
-  quality: BuildingQuality;
   reducedMotion: boolean;
 }
 
-const modelPaths: Record<BuildingQuality, string> = {
-  desktop: "/models/atrium-01/atrium-01-desktop.glb",
-  mobile: "/models/atrium-01/atrium-01-mobile.glb",
-};
+const modelPath = "/models/atrium-01/atrium-01-ultra.glb";
+const ktx2Loader = new KTX2Loader().setTranscoderPath("/basis/");
+let ktx2SupportDetected = false;
 
 function createGlassMaterial(source: THREE.MeshStandardMaterial) {
   const material = new THREE.MeshPhysicalMaterial({
@@ -99,6 +97,33 @@ function createWaterMaterial(source: THREE.MeshStandardMaterial) {
   return material;
 }
 
+function setMaximumTextureFiltering(
+  material: THREE.Material,
+  anisotropy: number,
+) {
+  if (!(material instanceof THREE.MeshStandardMaterial)) {
+    return;
+  }
+
+  const textures = [
+    material.alphaMap,
+    material.aoMap,
+    material.bumpMap,
+    material.emissiveMap,
+    material.map,
+    material.metalnessMap,
+    material.normalMap,
+    material.roughnessMap,
+  ];
+
+  textures.forEach((texture) => {
+    if (texture) {
+      texture.anisotropy = anisotropy;
+      texture.needsUpdate = true;
+    }
+  });
+}
+
 export function BuildingModel({
   activeHotspot,
   arrival,
@@ -106,14 +131,31 @@ export function BuildingModel({
   glazingSettings,
   interiorIntensity,
   onReady,
-  quality,
   reducedMotion,
 }: BuildingModelProps) {
   const groupRef = useRef<THREE.Group>(null);
   const intro = useRef(0);
   const readyReported = useRef(false);
   const invalidate = useThree((state) => state.invalidate);
-  const { scene } = useGLTF(modelPaths[quality], false, true);
+  const gl = useThree((state) => state.gl);
+  const maximumAnisotropy = gl.capabilities.getMaxAnisotropy();
+  const extendLoader = useCallback(
+    (loader: GLTFLoader) => {
+      if (!ktx2SupportDetected) {
+        ktx2Loader.detectSupport(gl);
+        ktx2SupportDetected = true;
+      }
+
+      loader.setKTX2Loader(ktx2Loader);
+    },
+    [gl],
+  );
+  const { scene } = useGLTF(
+    modelPath,
+    false,
+    true,
+    extendLoader,
+  );
   const model = useMemo(() => scene.clone(true), [scene]);
 
   useLayoutEffect(() => {
@@ -184,17 +226,18 @@ export function BuildingModel({
         return material;
       });
 
+      materials.forEach((material) =>
+        setMaximumTextureFiltering(material, maximumAnisotropy),
+      );
       ownedMaterials.push(...materials);
       object.material = Array.isArray(object.material)
         ? materials
         : materials[0];
-      object.castShadow =
-        quality === "desktop" &&
-        !materials.some(
-          (material) =>
-            material.name === "MAT_A01_GLASS_SMOKE" ||
-            material.name === "MAT_A01_INTERIOR_WARM",
-        );
+      object.castShadow = !materials.some(
+        (material) =>
+          material.name === "MAT_A01_GLASS_SMOKE" ||
+          material.name === "MAT_A01_INTERIOR_WARM",
+      );
       object.receiveShadow =
         !materials.some(
           (material) =>
@@ -206,7 +249,7 @@ export function BuildingModel({
     return () => {
       ownedMaterials.forEach((material) => material.dispose());
     };
-  }, [interiorIntensity, model, quality]);
+  }, [interiorIntensity, maximumAnisotropy, model]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -323,14 +366,13 @@ export function BuildingModel({
   ]);
 
   const position: [number, number, number] = [4, -0.45, -0.4];
-  const scale = quality === "desktop" ? 1 : 0.92;
 
   return (
     <group
       position={position}
       ref={groupRef}
       rotation={[0, -0.16, 0]}
-      scale={scale}
+      scale={1}
     >
       <primitive object={model} />
     </group>

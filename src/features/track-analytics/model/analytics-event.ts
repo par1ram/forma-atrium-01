@@ -6,7 +6,6 @@ export const analyticsEventNames = [
   "three_loading_succeeded",
   "three_loading_failed",
   "story_chapter_viewed",
-  "explore_started",
   "hotspot_opened",
   "configurator_viewed",
   "config_option_selected",

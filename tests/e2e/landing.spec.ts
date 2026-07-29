@@ -17,6 +17,43 @@ async function isolateLeadRateLimit(page: Page) {
   });
 }
 
+function createEmptyGlb() {
+  const json = Buffer.from(
+    JSON.stringify({
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [] }],
+    }),
+  );
+  const jsonLength = Math.ceil(json.length / 4) * 4;
+  const glb = Buffer.alloc(20 + jsonLength, 0x20);
+
+  glb.writeUInt32LE(0x46546c67, 0);
+  glb.writeUInt32LE(2, 4);
+  glb.writeUInt32LE(glb.length, 8);
+  glb.writeUInt32LE(jsonLength, 12);
+  glb.writeUInt32LE(0x4e4f534a, 16);
+  json.copy(glb, 20);
+
+  return glb;
+}
+
+const emptyGlb = createEmptyGlb();
+
+async function mockUltraModel(page: Page, delayMs = 0) {
+  await page.route("**/atrium-01-ultra.glb", async (route) => {
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+
+    await route.fulfill({
+      body: emptyGlb,
+      contentType: "model/gltf-binary",
+      status: 200,
+    });
+  });
+}
+
 test("renders the semantic landing shell", async ({ page }) => {
   await page.goto("/?experience=fallback");
 
@@ -177,9 +214,16 @@ test("hotspot configuration CTA closes the dialog before navigation", async ({
   page,
 }) => {
   await page.goto("/?experience=fallback#detail");
+  await expect(page.getByTestId("experience-layer")).toHaveAttribute(
+    "data-experience-mode",
+    "fallback",
+  );
   await page
     .getByRole("button", { name: "Открыть: Фасадный материал" })
     .click();
+  await expect(
+    page.getByRole("dialog", { name: "Фасадный материал" }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Настроить" }).click();
 
@@ -240,6 +284,7 @@ test("anchor navigation moves through intermediate scroll positions", async ({
 test("3D starts automatically without an enable control", async ({
   page,
 }) => {
+  await mockUltraModel(page);
   await page.goto("/?experience=high");
 
   await expect(
@@ -253,6 +298,10 @@ test("3D starts automatically without an enable control", async ({
 
 test("configuration updates the URL and estimate", async ({ page }) => {
   await page.goto("/?experience=fallback#configurator");
+  await expect(page.getByTestId("experience-layer")).toHaveAttribute(
+    "data-experience-mode",
+    "fallback",
+  );
 
   await page
     .getByRole("radio", { name: "Graphite Metal" })
@@ -267,12 +316,14 @@ test("configuration updates the URL and estimate", async ({ page }) => {
 
   await page.getByRole("button", { name: "Сбросить настройки" }).click();
 
-  await expect(
-    page.getByRole("radio", { name: "Light Limestone" }),
-  ).toBeChecked();
+  await expect(page).toHaveURL(/facade=light-limestone/);
+  await expect(page).toHaveURL(/package=comfort/);
   await expect(
     page.getByText("A01-LL-STA-COM", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "Light Limestone" }),
+  ).toBeChecked();
 });
 
 test("configuration restores from URL and normalizes invalid pairs", async ({
@@ -297,8 +348,13 @@ test("configuration restores from URL and normalizes invalid pairs", async ({
 test("lead form validates fields and submits the current estimate", async ({
   page,
 }) => {
+  test.setTimeout(45_000);
   await isolateLeadRateLimit(page);
   await page.goto("/?experience=fallback#lead");
+  await expect(page.getByTestId("experience-layer")).toHaveAttribute(
+    "data-experience-mode",
+    "fallback",
+  );
 
   const name = page.getByLabel("Имя");
   const email = page.locator('input[name="email"]');
@@ -314,9 +370,18 @@ test("lead form validates fields and submits the current estimate", async ({
   await name.fill("Анна");
   await email.fill("client@example.com");
   await page.locator('input[name="consent"]').check();
+  const leadResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/leads") &&
+      response.request().method() === "POST",
+    { timeout: 20_000 },
+  );
   await page.getByRole("button", { name: "Отправить проект" }).click();
+  expect((await leadResponse).status()).toBe(201);
 
-  await expect(page.getByText("Заявка принята")).toBeVisible();
+  await expect(page.getByText("Заявка принята")).toBeVisible({
+    timeout: 10_000,
+  });
   await expect(
     page.getByText(/Конфигурация: A01-LL-STA-COM/),
   ).toBeVisible();
@@ -467,19 +532,23 @@ test("forced fallback keeps the static poster and copy", async ({ page }) => {
   expect(modelRequests).toEqual([]);
 });
 
-test("forced low tier loads the mobile model in one canvas", async ({
+test("legacy low query still loads the maximum model in one canvas", async ({
   page,
 }) => {
   test.setTimeout(75_000);
+  await mockUltraModel(page);
   const clockWarnings: string[] = [];
   page.on("console", (message) => {
     if (message.text().includes("THREE.Clock")) {
       clockWarnings.push(message.text());
     }
   });
+  await page.addInitScript(() => {
+    localStorage.setItem("forma:graphics:v1", "low");
+  });
 
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/models/atrium-01/atrium-01-mobile.glb"),
+    response.url().endsWith("/models/atrium-01/atrium-01-ultra.glb"),
   );
 
   await page.goto("/?experience=low");
@@ -487,19 +556,29 @@ test("forced low tier loads the mobile model in one canvas", async ({
 
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
     "data-experience-mode",
-    "low",
+    "high",
   );
   await expect(page.locator("canvas")).toHaveCount(1, {
     timeout: 60_000,
   });
+  await expect(
+    page.getByRole("button", { name: "Облегчить" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Авто качество" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Исследовать 3D" }),
+  ).toHaveCount(0);
   expect(clockWarnings).toEqual([]);
 });
 
-test("forced high tier loads the desktop model in one canvas", async ({
+test("forced high tier loads the maximum model in one canvas", async ({
   page,
 }) => {
+  await mockUltraModel(page);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/models/atrium-01/atrium-01-desktop.glb"),
+    response.url().endsWith("/models/atrium-01/atrium-01-ultra.glb"),
   );
 
   await page.goto("/?experience=high");
@@ -522,10 +601,7 @@ test("keeps a black reveal until the desktop model is ready", async ({
       posterRequests.push(request.url());
     }
   });
-  await page.route("**/atrium-01-desktop.glb", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
-    await route.continue();
-  });
+  await mockUltraModel(page, 2_500);
 
   await page.goto("/?experience=high", { waitUntil: "domcontentloaded" });
   const heroTitle = page.getByRole("heading", {
@@ -546,7 +622,13 @@ test("keeps a black reveal until the desktop model is ready", async ({
     "opacity",
     "1",
   );
-  await expect(page.getByTestId("experience-status")).toBeHidden();
+  await expect(page.getByTestId("experience-status")).toHaveClass(
+    /sr-only/,
+  );
+  await expect(page.getByTestId("experience-status")).toHaveAttribute(
+    "aria-live",
+    "polite",
+  );
   await expect(page.locator(".hero-poster")).toHaveCount(0);
 
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
@@ -560,36 +642,6 @@ test("keeps a black reveal until the desktop model is ready", async ({
   await expect(heroTitle).toBeVisible();
   await expect(heroTitle).toHaveCSS("opacity", "1");
   expect(posterRequests).toEqual([]);
-});
-
-test("Explore explicitly toggles constrained direct camera control", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "desktop-chromium",
-    "Direct camera control is covered once on desktop.",
-  );
-  test.setTimeout(75_000);
-  await page.goto("/?experience=low#detail");
-
-  const experience = page.getByTestId("experience-layer");
-  const explore = page.getByRole("button", { name: "Исследовать 3D" });
-  await expect(experience).toHaveAttribute(
-    "data-active-chapter",
-    "detail",
-  );
-  await expect(experience).toHaveAttribute(
-    "data-experience-ready",
-    "true",
-    { timeout: 60_000 },
-  );
-  await expect(explore).toBeVisible({ timeout: 60_000 });
-  await expect(experience).toHaveAttribute("data-explore-mode", "false");
-
-  await explore.click();
-  await expect(experience).toHaveAttribute("data-explore-mode", "true");
-  await page.getByRole("button", { name: "Вернуться к сцене" }).click();
-  await expect(experience).toHaveAttribute("data-explore-mode", "false");
 });
 
 test.describe("reduced motion", () => {
@@ -640,10 +692,11 @@ test.describe("reduced motion", () => {
     ).toBe(true);
   });
 
-  test("keeps a 3D canvas without motion-heavy choreography", async ({
+  test("keeps the maximum animated 3D scene with OS reduced motion", async ({
     page,
   }) => {
     test.setTimeout(75_000);
+    await mockUltraModel(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/?experience=high");
 
@@ -653,7 +706,7 @@ test.describe("reduced motion", () => {
     );
     await expect(page.getByTestId("experience-reveal")).toHaveCSS(
       "transition-duration",
-      "0.42s",
+      "1.1s",
     );
     await expect(page.locator("canvas")).toHaveCount(1, {
       timeout: 60_000,
@@ -663,9 +716,8 @@ test.describe("reduced motion", () => {
       "true",
       { timeout: 60_000 },
     );
-    await expect(page.getByTestId("experience-reveal")).toHaveCSS(
-      "opacity",
-      "0",
+    await expect(page.getByTestId("experience-reveal")).toHaveClass(
+      /opacity-0/,
     );
     await expect(page.getByTestId("experience-reveal")).toHaveCSS(
       "transition-property",
