@@ -23,7 +23,7 @@ export const leadAttributionSchema = z.object({
 export const leadContextSchema = z.object({
   anonymousSessionId: z.uuid(),
   fallback: z.boolean(),
-  qualityTier: z.enum(["checking", "fallback", "low", "high"]),
+  qualityTier: z.enum(["checking", "fallback", "high"]),
 });
 
 export const leadRequestSchema = z.object({

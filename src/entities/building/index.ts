@@ -1,7 +1,4 @@
-export {
-  BuildingModel,
-  type BuildingQuality,
-} from "./ui/building-model";
+export { BuildingModel } from "./ui/building-model";
 export {
   buildingHotspots,
   getBuildingHotspot,

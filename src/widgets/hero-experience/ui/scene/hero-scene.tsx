@@ -2,7 +2,6 @@ import { ContactShadows } from "@react-three/drei";
 
 import { BuildingModel } from "@/entities/building/ui";
 import { useExperienceStore } from "@/features/explore-building";
-import type { ExperienceMode } from "@/features/select-experience-mode";
 
 import { CameraRig } from "./camera-rig";
 import { LightingRig } from "./lighting-rig";
@@ -24,11 +23,9 @@ const stableInteriorIntensity = 0.72;
 
 interface HeroSceneProps {
   onReady: () => void;
-  quality: Exclude<ExperienceMode, "fallback">;
 }
 
-export function HeroScene({ onReady, quality }: HeroSceneProps) {
-  const highQuality = quality === "high";
+export function HeroScene({ onReady }: HeroSceneProps) {
   const activeHotspot = useExperienceStore(
     (state) => state.activeHotspot,
   );
@@ -43,7 +40,7 @@ export function HeroScene({ onReady, quality }: HeroSceneProps) {
     <>
       <color args={["#070a0e"]} attach="background" />
       <fog
-        args={["#0b1118", highQuality ? 28 : 32, highQuality ? 74 : 82]}
+        args={["#0b1118", 28, 74]}
         attach="fog"
       />
       <AtmosphereBackdrop />
@@ -52,19 +49,19 @@ export function HeroScene({ onReady, quality }: HeroSceneProps) {
         receiveShadow
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <circleGeometry args={[70, highQuality ? 64 : 32]} />
+        <circleGeometry args={[70, 96]} />
         <meshStandardMaterial color="#0b0e0d" roughness={1} />
       </mesh>
-      <CameraRig quality={quality} />
-      <LightingRig quality={quality} />
+      <CameraRig />
+      <LightingRig />
       <ContactShadows
         blur={2.3}
         color="#020303"
         far={18}
-        frames={highQuality ? 48 : 1}
+        frames={120}
         opacity={0.78}
         position={[0, -0.42, 0]}
-        resolution={highQuality ? 512 : 256}
+        resolution={1024}
         scale={44}
       />
       <BuildingModel
@@ -74,7 +71,6 @@ export function HeroScene({ onReady, quality }: HeroSceneProps) {
         glazingSettings={stableGlazingSettings}
         interiorIntensity={stableInteriorIntensity}
         onReady={onReady}
-        quality={highQuality ? "desktop" : "mobile"}
         reducedMotion={reducedMotion}
       />
     </>

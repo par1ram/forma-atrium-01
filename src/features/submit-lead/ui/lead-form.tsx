@@ -63,7 +63,7 @@ function readExperienceContext() {
       .querySelector<HTMLElement>("[data-testid='experience-layer']")
       ?.dataset.experienceMode ?? "checking";
   const qualityTier =
-    mode === "fallback" || mode === "low" || mode === "high"
+    mode === "fallback" || mode === "high"
       ? mode
       : "checking";
 

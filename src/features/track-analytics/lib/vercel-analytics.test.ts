@@ -42,7 +42,7 @@ describe("Vercel analytics transport", () => {
       querySelector: () => ({
         dataset: {
           activeChapter: "detail",
-          experienceMode: "low",
+          experienceMode: "high",
         },
       }),
     });
@@ -53,17 +53,17 @@ describe("Vercel analytics transport", () => {
 
     analytics.track({
       eventVersion: 1,
-      name: "explore_started",
-      properties: { source: "direct-control" },
+      name: "hotspot_opened",
+      properties: { hotspotId: "atrium" },
     });
 
     expect(mocks.track).toHaveBeenCalledWith(
-      "explore_started",
+      "hotspot_opened",
       expect.objectContaining({
         activeChapter: "detail",
         anonymousSessionId: expect.any(String),
         eventVersion: 1,
-        qualityTier: "low",
+        qualityTier: "high",
         reducedMotion: true,
         viewportCategory: "mobile",
       }),

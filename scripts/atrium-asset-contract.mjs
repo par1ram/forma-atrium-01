@@ -1,14 +1,14 @@
 export const assetBudgets = {
-  desktop: {
-    bytes: 8 * 1024 * 1024,
+  ultra: {
+    bytes: 98 * 1024 * 1024,
     drawCalls: 120,
-    gpuBytes: 22 * 1024 * 1024,
+    gpuBytes: 80 * 1024 * 1024,
   },
-  mobile: {
-    bytes: 3 * 1024 * 1024,
-    drawCalls: 70,
-    gpuBytes: 13 * 1024 * 1024,
-  },
+};
+
+export const assetRequirements = {
+  maxNativeTextureDimension: 4096,
+  textureMimeType: "image/ktx2",
 };
 
 export const materialDefinitions = {
@@ -95,6 +95,5 @@ export const requiredMaterialRoles = [
 ];
 
 export const modelPaths = {
-  desktop: "public/models/atrium-01/atrium-01-desktop.glb",
-  mobile: "public/models/atrium-01/atrium-01-mobile.glb",
+  ultra: "public/models/atrium-01/atrium-01-ultra.glb",
 };

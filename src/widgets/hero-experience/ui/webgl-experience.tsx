@@ -4,15 +4,12 @@ import { useProgress } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Suspense, useEffect } from "react";
 
-import type { ExperienceMode } from "@/features/select-experience-mode";
-
 import { HeroScene } from "./scene/hero-scene";
 
 interface WebGLExperienceProps {
   onFailure: () => void;
   onProgress: (progress: number) => void;
   onReady: () => void;
-  quality: Exclude<ExperienceMode, "fallback">;
 }
 
 function LoadingProgress({
@@ -53,32 +50,30 @@ export function WebGLExperience({
   onFailure,
   onProgress,
   onReady,
-  quality,
 }: WebGLExperienceProps) {
-  const highQuality = quality === "high";
-
   return (
     <Canvas
       aria-hidden="true"
       className="pointer-events-auto"
-      camera={{ fov: highQuality ? 36 : 40, far: 80, near: 0.1 }}
-      dpr={highQuality ? [1, 1.75] : [0.75, 1]}
+      camera={{ fov: 36, far: 80, near: 0.1 }}
+      dpr={[1, 4]}
       fallback={null}
       frameloop="always"
       gl={{
         alpha: false,
-        antialias: highQuality,
-        powerPreference: highQuality ? "high-performance" : "low-power",
+        antialias: true,
+        powerPreference: "high-performance",
+        precision: "highp",
         preserveDrawingBuffer: false,
       }}
       onCreated={({ gl }) => {
-        gl.toneMappingExposure = highQuality ? 1.02 : 1.12;
+        gl.toneMappingExposure = 1.02;
       }}
-      shadows={highQuality ? "percentage" : false}
+      shadows="soft"
     >
       <ContextLifecycle onFailure={onFailure} />
       <Suspense fallback={<LoadingProgress onProgress={onProgress} />}>
-        <HeroScene onReady={onReady} quality={quality} />
+        <HeroScene onReady={onReady} />
       </Suspense>
     </Canvas>
   );
