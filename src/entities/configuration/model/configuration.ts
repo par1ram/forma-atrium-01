@@ -30,19 +30,16 @@ export const configurationOptions = {
     {
       value: "light-limestone",
       label: "Light Limestone",
-      description: "Светлый известняк с мягким матовым отражением.",
       color: "#c8c1b2",
     },
     {
       value: "charred-timber",
       label: "Charred Timber",
-      description: "Обожжённое дерево с глубокой тёмной фактурой.",
       color: "#3b2921",
     },
     {
       value: "graphite-metal",
       label: "Graphite Metal",
-      description: "Графитовый металл с контролируемым блеском.",
       color: "#343a3b",
     },
   ],
@@ -50,34 +47,28 @@ export const configurationOptions = {
     {
       value: "standard",
       label: "Standard",
-      description: "Сбалансированное остекление основных пространств.",
     },
     {
       value: "panoramic",
       label: "Panoramic",
-      description: "Увеличенная площадь витражей и раскрытие к ландшафту.",
     },
     {
       value: "solar-control",
       label: "Solar Control",
-      description: "Солнцезащитное покрытие для жаркого климата.",
     },
   ],
   package: [
     {
       value: "shell",
       label: "Shell",
-      description: "Архитектурная оболочка и базовая инженерная подготовка.",
     },
     {
       value: "comfort",
       label: "Comfort",
-      description: "Полный жилой контур и основной интерьерный пакет.",
     },
     {
       value: "signature",
       label: "Signature",
-      description: "Индивидуальные детали, мебель и расширенная инженерия.",
     },
   ],
 } as const;

@@ -55,7 +55,7 @@ async function mockUltraModel(page: Page, delayMs = 0) {
 }
 
 test("renders the semantic landing shell", async ({ page }) => {
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
 
   await expect(
     page.getByRole("heading", { level: 1, name: "ATRIUM 01" }),
@@ -67,7 +67,7 @@ test("renders the semantic landing shell", async ({ page }) => {
 });
 
 test("skip link moves focus to the main content", async ({ page }) => {
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
   await expect(
     page.getByRole("heading", { level: 1, name: "ATRIUM 01" }),
   ).toBeVisible();
@@ -80,7 +80,7 @@ test("skip link moves focus to the main content", async ({ page }) => {
 });
 
 test("renders four native-scroll story chapters", async ({ page }) => {
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
 
   await expect(page.locator("[data-story-chapter]")).toHaveCount(4);
   await expect(
@@ -94,7 +94,7 @@ test("renders four native-scroll story chapters", async ({ page }) => {
 test("marks every screen boundary and keeps root overscroll dark", async ({
   page,
 }) => {
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
 
   const visualContract = await page.evaluate(() => {
     const sections = Array.from(
@@ -150,7 +150,7 @@ test("marks every screen boundary and keeps root overscroll dark", async ({
 });
 
 test("aligns consent and contains configurator blur", async ({ page }) => {
-  await page.goto("/?experience=fallback#lead");
+  await page.goto("/ru?experience=fallback#lead");
 
   const consentOffset = await page
     .locator('input[name="consent"]')
@@ -169,7 +169,7 @@ test("aligns consent and contains configurator blur", async ({ page }) => {
 
   expect(consentOffset).toBeLessThanOrEqual(1);
 
-  await page.goto("/?experience=fallback#configurator");
+  await page.goto("/ru?experience=fallback#configurator");
   const blurContract = await page.evaluate(() => ({
     cards: Array.from(
       document.querySelectorAll<HTMLElement>(".configurator-card"),
@@ -194,7 +194,7 @@ test("aligns consent and contains configurator blur", async ({ page }) => {
 test("hotspot dialog closes with Escape and restores focus", async ({
   page,
 }) => {
-  await page.goto("/?experience=fallback#detail");
+  await page.goto("/ru?experience=fallback#detail");
 
   const trigger = page.getByRole("button", {
     name: "Открыть: Фасадный материал",
@@ -213,7 +213,7 @@ test("hotspot dialog closes with Escape and restores focus", async ({
 test("hotspot configuration CTA closes the dialog before navigation", async ({
   page,
 }) => {
-  await page.goto("/?experience=fallback#detail");
+  await page.goto("/ru?experience=fallback#detail");
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
     "data-experience-mode",
     "fallback",
@@ -234,7 +234,7 @@ test("hotspot configuration CTA closes the dialog before navigation", async ({
 test("anchor navigation moves through intermediate scroll positions", async ({
   page,
 }) => {
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
   await expect(page.locator("#project")).toBeAttached();
   const startTop = await page.evaluate(() => {
     const browserWindow = window as Window & {
@@ -285,7 +285,7 @@ test("3D starts automatically without an enable control", async ({
   page,
 }) => {
   await mockUltraModel(page);
-  await page.goto("/?experience=high");
+  await page.goto("/ru?experience=high");
 
   await expect(
     page.getByRole("button", { name: "Включить 3D" }),
@@ -297,16 +297,16 @@ test("3D starts automatically without an enable control", async ({
 });
 
 test("configuration updates the URL and estimate", async ({ page }) => {
-  await page.goto("/?experience=fallback#configurator");
+  await page.goto("/ru?experience=fallback#configurator");
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
     "data-experience-mode",
     "fallback",
   );
 
   await page
-    .getByRole("radio", { name: "Graphite Metal" })
+    .getByRole("radio", { name: "Графитовый металл" })
     .check();
-  await page.getByRole("radio", { name: "Signature" }).check();
+  await page.getByRole("radio", { name: "Индивидуальный" }).check();
 
   await expect(page).toHaveURL(/facade=graphite-metal/);
   await expect(page).toHaveURL(/package=signature/);
@@ -322,7 +322,7 @@ test("configuration updates the URL and estimate", async ({ page }) => {
     page.getByText("A01-LL-STA-COM", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("radio", { name: "Light Limestone" }),
+    page.getByRole("radio", { name: "Светлый известняк" }),
   ).toBeChecked();
 });
 
@@ -330,14 +330,14 @@ test("configuration restores from URL and normalizes invalid pairs", async ({
   page,
 }) => {
   await page.goto(
-    "/?experience=fallback&facade=charred-timber&glazing=panoramic&package=shell#configurator",
+    "/ru?experience=fallback&facade=charred-timber&glazing=panoramic&package=shell#configurator",
   );
 
   await expect(
-    page.getByRole("radio", { name: "Charred Timber" }),
+    page.getByRole("radio", { name: "Обожжённое дерево" }),
   ).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Standard" }),
+    page.getByRole("radio", { name: "Стандарт" }),
   ).toBeChecked();
   await expect(
     page.locator('input[name="package"][value="shell"]'),
@@ -350,7 +350,7 @@ test("lead form validates fields and submits the current estimate", async ({
 }) => {
   test.setTimeout(45_000);
   await isolateLeadRateLimit(page);
-  await page.goto("/?experience=fallback#lead");
+  await page.goto("/ru?experience=fallback#lead");
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
     "data-experience-mode",
     "fallback",
@@ -465,7 +465,7 @@ test("lead form safely replays an accepted request after a lost response", async
     await route.fulfill({ response });
   });
 
-  await page.goto("/?experience=fallback#lead");
+  await page.goto("/ru?experience=fallback#lead");
   await page.getByLabel("Имя").fill("Анна");
   await page.locator('input[name="email"]').fill("client@example.com");
   await page.locator('input[name="consent"]').check();
@@ -494,10 +494,10 @@ test("completes the exploration-to-lead happy path", async ({
   );
 
   await isolateLeadRateLimit(page);
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
   await page.getByRole("link", { name: "Войти в проект" }).click();
-  await page.getByRole("radio", { name: "Graphite Metal" }).check();
-  await page.getByRole("radio", { name: "Signature" }).check();
+  await page.getByRole("radio", { name: "Графитовый металл" }).check();
+  await page.getByRole("radio", { name: "Индивидуальный" }).check();
   await page.getByRole("link", { name: "Отправить конфигурацию" }).click();
   await page.getByLabel("Имя").fill("Анна");
   await page.locator('input[name="email"]').fill("client@example.com");
@@ -518,7 +518,7 @@ test("forced fallback keeps the static poster and copy", async ({ page }) => {
     }
   });
 
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
 
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
     "data-experience-mode",
@@ -551,7 +551,7 @@ test("legacy low query still loads the maximum model in one canvas", async ({
     response.url().endsWith("/models/atrium-01/atrium-01-ultra-a5300a60.glb"),
   );
 
-  await page.goto("/?experience=low");
+  await page.goto("/ru?experience=low");
   await modelResponse;
 
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
@@ -581,7 +581,7 @@ test("forced high tier loads the maximum model in one canvas", async ({
     response.url().endsWith("/models/atrium-01/atrium-01-ultra-a5300a60.glb"),
   );
 
-  await page.goto("/?experience=high");
+  await page.goto("/ru?experience=high");
   await modelResponse;
 
   await expect(page.getByTestId("experience-layer")).toHaveAttribute(
@@ -603,7 +603,7 @@ test("keeps a black reveal until the desktop model is ready", async ({
   });
   await mockUltraModel(page, 2_500);
 
-  await page.goto("/?experience=high", { waitUntil: "domcontentloaded" });
+  await page.goto("/ru?experience=high", { waitUntil: "domcontentloaded" });
   const heroTitle = page.getByRole("heading", {
     level: 1,
     name: "ATRIUM 01",
@@ -649,7 +649,7 @@ test.describe("reduced motion", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/?experience=fallback");
+    await page.goto("/ru?experience=fallback");
     const startTop = await page.evaluate(() => {
       const browserWindow = window as Window & {
         __reducedAnchorSamples?: number[];
@@ -698,7 +698,7 @@ test.describe("reduced motion", () => {
     test.setTimeout(75_000);
     await mockUltraModel(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/?experience=high");
+    await page.goto("/ru?experience=high");
 
     await expect(page.getByTestId("experience-layer")).toHaveAttribute(
       "data-experience-mode",
@@ -752,7 +752,7 @@ test("keeps the server-rendered hero usable under throttling", async ({
   });
   await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
-  await page.goto("/?experience=fallback");
+  await page.goto("/ru?experience=fallback");
   await expect(
     page.getByRole("heading", { level: 1, name: "ATRIUM 01" }),
   ).toBeVisible({ timeout: 20_000 });

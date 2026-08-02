@@ -9,18 +9,24 @@ import {
 import { calculateEstimate } from "@/entities/estimate";
 import { useConfigurationStore } from "@/features/configure-building";
 import { analytics } from "@/features/track-analytics";
+import type {
+  LandingDictionary,
+  SiteLocale,
+} from "@/shared/config/i18n";
+import {
+  formatArea,
+  formatCompactCurrency,
+  formatMonths,
+} from "@/shared/lib/i18n";
 import { ActionLink } from "@/shared/ui/action-control";
 
-function formatEstimate(value: number) {
-  const millions = (value / 1_000_000)
-    .toFixed(1)
-    .replace(".", ",")
-    .replace(",0", "");
-
-  return `${millions} млн €`;
-}
-
-export function ConfiguratorPanel() {
+export function ConfiguratorPanel({
+  copy,
+  locale,
+}: {
+  copy: LandingDictionary["configurator"];
+  locale: SiteLocale;
+}) {
   const configuration = useConfigurationStore(
     (state) => state.configuration,
   );
@@ -33,15 +39,9 @@ export function ConfiguratorPanel() {
     [configuration],
   );
   const selectedLabels = [
-    configurationOptions.facade.find(
-      (option) => option.value === configuration.facade,
-    )?.label,
-    configurationOptions.glazing.find(
-      (option) => option.value === configuration.glazing,
-    )?.label,
-    configurationOptions.package.find(
-      (option) => option.value === configuration.package,
-    )?.label,
+    copy.options.facade[configuration.facade].label,
+    copy.options.glazing[configuration.glazing].label,
+    copy.options.package[configuration.package].label,
   ].filter(Boolean);
 
   const trackSelection = (group: string, value: string) => {
@@ -70,11 +70,11 @@ export function ConfiguratorPanel() {
         <div className="relative grid gap-5 border border-text/12 bg-black/42 p-4 shadow-[0_0_80px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-5 lg:grid-cols-[0.62fr_1.38fr]">
           <div className="flex flex-col justify-between gap-5 border-b border-text/12 pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
             <p className="font-mono text-[0.68rem] uppercase tracking-[0.2em] text-text/45">
-              05 / Live configuration
+              {copy.eyebrow}
             </p>
             <div>
               <p className="font-mono text-[0.58rem] uppercase leading-6 tracking-[0.16em] text-text/44">
-                текущая сборка
+                {copy.currentBuild}
               </p>
               <p className="mt-1.5 max-w-xs text-pretty font-mono text-[0.62rem] uppercase leading-5 tracking-[0.16em] text-text">
                 {selectedLabels.join(" · ")}
@@ -86,12 +86,11 @@ export function ConfiguratorPanel() {
               className="max-w-5xl text-balance text-[clamp(2.4rem,4.8vw,5.4rem)] font-light leading-[0.9] tracking-[-0.06em]"
               id="configurator-title"
             >
-              Настройте дом,
-              <br className="hidden sm:block" /> не теряя сцену.
+              {copy.titleBeforeBreak}
+              <br className="hidden sm:block" /> {copy.titleAfterBreak}
             </h2>
             <p className="mt-4 max-w-3xl text-pretty text-base leading-7 text-text/62">
-              Сцена остаётся стабильной. Выбор меняет расчёт, URL и заявку —
-              без случайной перекраски модели.
+              {copy.description}
             </p>
           </div>
         </div>
@@ -99,7 +98,7 @@ export function ConfiguratorPanel() {
         <div className="relative mt-4 grid gap-3 xl:grid-cols-[1fr_1fr_1fr_0.8fr]">
           <fieldset className="configurator-card border border-text/12 p-3 sm:p-4">
             <legend className="px-1 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/50">
-              <span className="text-accent">01</span> / Skin
+              <span className="text-accent">01</span> / {copy.groups.facade}
             </legend>
             <div className="mt-4 grid gap-2">
               {configurationOptions.facade.map((option, index) => (
@@ -123,10 +122,10 @@ export function ConfiguratorPanel() {
                       0{index + 1}
                     </span>
                     <span className="mt-2 block text-[0.95rem] text-text">
-                      {option.label}
+                      {copy.options.facade[option.value].label}
                     </span>
                     <span className="mt-1.5 block text-xs leading-5 text-text/50">
-                      {option.description}
+                      {copy.options.facade[option.value].description}
                     </span>
                   </span>
                   <span
@@ -141,7 +140,7 @@ export function ConfiguratorPanel() {
 
           <fieldset className="configurator-card border border-text/12 p-3 sm:p-4">
             <legend className="px-1 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/50">
-              <span className="text-accent">02</span> / Glass
+              <span className="text-accent">02</span> / {copy.groups.glazing}
             </legend>
             <div className="mt-4 grid gap-2">
               {configurationOptions.glazing.map((option, index) => {
@@ -171,12 +170,12 @@ export function ConfiguratorPanel() {
                         0{index + 1}
                       </span>
                       <span className="mt-2 block text-[0.95rem] text-text">
-                        {option.label}
+                        {copy.options.glazing[option.value].label}
                       </span>
                       <span className="mt-1.5 block text-xs leading-5 text-text/50">
                         {disabled
-                          ? "Недоступно для пакета Shell."
-                          : option.description}
+                          ? copy.panoramicUnavailable
+                          : copy.options.glazing[option.value].description}
                       </span>
                     </span>
                     <span
@@ -191,7 +190,7 @@ export function ConfiguratorPanel() {
 
           <fieldset className="configurator-card border border-text/12 p-3 sm:p-4">
             <legend className="px-1 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/50">
-              <span className="text-accent">03</span> / Package
+              <span className="text-accent">03</span> / {copy.groups.package}
             </legend>
             <div className="mt-4 grid gap-2">
               {configurationOptions.package.map((option, index) => {
@@ -221,12 +220,12 @@ export function ConfiguratorPanel() {
                         0{index + 1}
                       </span>
                       <span className="mt-2 block text-[0.95rem] text-text">
-                        {option.label}
+                        {copy.options.package[option.value].label}
                       </span>
                       <span className="mt-1.5 block text-xs leading-5 text-text/50">
                         {disabled
-                          ? "Сначала выберите другое остекление."
-                          : option.description}
+                          ? copy.shellUnavailable
+                          : copy.options.package[option.value].description}
                       </span>
                     </span>
                     <span className="mt-1 font-mono text-[0.58rem] uppercase tracking-[0.16em] text-text/34">
@@ -240,29 +239,31 @@ export function ConfiguratorPanel() {
 
           <aside className="border border-text/12 bg-black/58 p-4 backdrop-blur-xl xl:sticky xl:top-24 xl:self-start">
             <p className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/42">
-              Live dossier
+              {copy.dossier}
             </p>
             <p className="mt-5 font-mono text-[0.66rem] uppercase tracking-[0.18em] text-accent">
               ID / {estimate.estimateId}
             </p>
             <p className="mt-3 text-balance text-[clamp(1.7rem,2.5vw,3rem)] font-light leading-[0.92] tracking-[-0.055em] tabular-nums">
-              {formatEstimate(estimate.low)}
+              {formatCompactCurrency(locale, estimate.low)}
               <span className="text-text/38"> — </span>
-              {formatEstimate(estimate.high)}
+              {formatCompactCurrency(locale, estimate.high)}
             </p>
             <dl className="mt-5 grid gap-3 border-t border-text/12 pt-4">
               <div className="flex items-center justify-between gap-4">
                 <dt className="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-text/40">
-                  Площадь
+                  {copy.area}
                 </dt>
-                <dd className="tabular-nums">{estimate.area} м²</dd>
+                <dd className="tabular-nums">
+                  {formatArea(locale, estimate.area)}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
                 <dt className="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-text/40">
-                  Срок
+                  {copy.duration}
                 </dt>
                 <dd className="tabular-nums">
-                  {estimate.durationMonths} мес.
+                  {formatMonths(locale, estimate.durationMonths)}
                 </dd>
               </div>
             </dl>
@@ -272,7 +273,7 @@ export function ConfiguratorPanel() {
                 href="#estimate"
                 tone="light"
               >
-                Перейти к расчёту
+                {copy.goToEstimate}
               </ActionLink>
               <button
                 className="min-h-11 w-full rounded-full border border-text/18 px-5 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-text/58 transition-[border-color,color,opacity] duration-200 hover:border-text/55 hover:text-text disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
@@ -291,7 +292,7 @@ export function ConfiguratorPanel() {
                 }}
                 type="button"
               >
-                Сбросить настройки
+                {copy.reset}
               </button>
             </div>
           </aside>

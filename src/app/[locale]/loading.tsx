@@ -8,7 +8,7 @@ export default function Loading() {
       id="main-content"
       tabIndex={-1}
     >
-      <StatusMessage>Загружаем архитектурный проект…</StatusMessage>
+      <StatusMessage>ATRIUM 01</StatusMessage>
     </main>
   );
 }

@@ -1,6 +1,11 @@
 import { ActionLink } from "@/shared/ui/action-control";
+import type { LandingDictionary } from "@/shared/config/i18n";
 
-export function SiteHeader() {
+export function SiteHeader({
+  copy,
+}: {
+  copy: LandingDictionary["navigation"];
+}) {
   return (
     <header className="absolute inset-x-0 top-0 z-20 px-layout pt-safe">
       <div className="mx-auto flex max-w-site items-center justify-between border-b border-text/10 py-5">
@@ -13,7 +18,7 @@ export function SiteHeader() {
         </a>
         <div className="flex items-center">
           <ActionLink href="#configurator" tone="light">
-            Рассчитать
+            {copy.calculate}
           </ActionLink>
         </div>
       </div>

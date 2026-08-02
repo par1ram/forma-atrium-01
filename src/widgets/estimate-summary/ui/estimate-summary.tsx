@@ -4,18 +4,25 @@ import { useMemo } from "react";
 
 import { calculateEstimate } from "@/entities/estimate";
 import { useConfigurationStore } from "@/features/configure-building";
+import type {
+  LandingDictionary,
+  SiteLocale,
+} from "@/shared/config/i18n";
+import {
+  formatArea,
+  formatCompactCurrency,
+  formatMonths,
+  formatPricingVersion,
+} from "@/shared/lib/i18n";
 import { ActionLink } from "@/shared/ui/action-control";
 
-function formatEstimate(value: number) {
-  const millions = (value / 1_000_000)
-    .toFixed(1)
-    .replace(".", ",")
-    .replace(",0", "");
-
-  return `${millions} млн €`;
-}
-
-export function EstimateSummary() {
+export function EstimateSummary({
+  copy,
+  locale,
+}: {
+  copy: LandingDictionary["estimate"];
+  locale: SiteLocale;
+}) {
   const configuration = useConfigurationStore(
     (state) => state.configuration,
   );
@@ -38,11 +45,10 @@ export function EstimateSummary() {
       <div className="relative mx-auto grid max-w-site gap-8 lg:grid-cols-[0.72fr_1.55fr]">
         <div className="border border-text/12 bg-black/42 p-5 backdrop-blur-xl sm:p-6">
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.2em] text-text/48">
-            06 / Estimate
+            {copy.eyebrow}
           </p>
           <p className="mt-10 font-mono text-[0.62rem] uppercase leading-6 tracking-[0.18em] text-text/38">
-            Предварительный диапазон обновляется от выбранной оболочки,
-            остекления и пакета.
+            {copy.description}
           </p>
           <p className="mt-8 font-mono text-[0.78rem] uppercase tracking-[0.2em] text-accent">
             {estimate.estimateId}
@@ -53,39 +59,38 @@ export function EstimateSummary() {
             className="text-balance text-[clamp(3.2rem,7vw,8.2rem)] font-light leading-[0.86] tracking-[-0.07em] tabular-nums"
             id="estimate-title"
           >
-            {formatEstimate(estimate.low)}
+            {formatCompactCurrency(locale, estimate.low)}
             <span className="text-text/32"> — </span>
-            {formatEstimate(estimate.high)}
+            {formatCompactCurrency(locale, estimate.high)}
           </h2>
           <dl className="mt-12 grid gap-px border border-text/12 bg-text/12 sm:grid-cols-3">
             <div className="bg-black/72 p-5">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/42">
-                Площадь
+                {copy.area}
               </dt>
               <dd className="mt-3 text-2xl tabular-nums">
-                {estimate.area} м²
+                {formatArea(locale, estimate.area)}
               </dd>
             </div>
             <div className="bg-black/72 p-5">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/42">
-                Ориентировочный срок
+                {copy.duration}
               </dt>
               <dd className="mt-3 text-2xl tabular-nums">
-                {estimate.durationMonths} мес.
+                {formatMonths(locale, estimate.durationMonths)}
               </dd>
             </div>
             <div className="bg-black/72 p-5">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/42">
-                Версия расчёта
+                {copy.version}
               </dt>
               <dd className="mt-3 text-2xl tabular-nums">
-                {estimate.pricingVersion}
+                {formatPricingVersion(locale, estimate.pricingVersion)}
               </dd>
             </div>
           </dl>
           <p className="mt-8 max-w-3xl text-pretty leading-7 text-text/58">
-            Диапазон является предварительной оценкой. Финальная стоимость
-            определяется после брифа, анализа участка и инженерных условий.
+            {copy.disclaimer}
           </p>
           <div className="mt-8">
             <ActionLink
@@ -93,7 +98,7 @@ export function EstimateSummary() {
               href="#lead"
               tone="light"
             >
-              Отправить конфигурацию
+              {copy.action}
             </ActionLink>
           </div>
         </div>

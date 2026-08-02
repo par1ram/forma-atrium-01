@@ -59,6 +59,26 @@ export default function GlobalError({
   error,
   unstable_retry,
 }: GlobalErrorProps) {
+  const locale =
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/ru")
+      ? "ru"
+      : "en";
+  const copy =
+    locale === "ru"
+      ? {
+          description: "Попробуйте загрузить проект ещё раз.",
+          heading: "Страница временно недоступна.",
+          retry: "Повторить",
+          title: "Ошибка — FORMA Architecture",
+        }
+      : {
+          description: "Try loading the project again.",
+          heading: "The page is temporarily unavailable.",
+          retry: "Try again",
+          title: "Error — FORMA Architecture",
+        };
+
   useEffect(() => {
     errorReporter.capture(error, {
       boundary: "global",
@@ -67,18 +87,18 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="ru">
+    <html lang={locale} suppressHydrationWarning>
       <head>
-        <title>Ошибка — FORMA Architecture</title>
+        <title>{copy.title}</title>
         <style>{globalErrorStyles}</style>
       </head>
       <body>
         <main>
           <p className="eyebrow">FORMA / SYSTEM</p>
-          <h1>Страница временно недоступна.</h1>
-          <p>Попробуйте загрузить проект ещё раз.</p>
+          <h1>{copy.heading}</h1>
+          <p>{copy.description}</p>
           <button onClick={unstable_retry} type="button">
-            Повторить
+            {copy.retry}
           </button>
         </main>
       </body>

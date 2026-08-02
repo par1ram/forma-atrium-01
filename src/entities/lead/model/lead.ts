@@ -2,11 +2,14 @@ import { z } from "zod";
 
 export const contactPreferenceSchema = z.enum(["email", "phone"]);
 
-const optionalTrimmedString = (maximum: number) =>
+const optionalTrimmedString = (
+  maximum: number,
+  message: string,
+) =>
   z
     .string()
     .trim()
-    .max(maximum)
+    .max(maximum, message)
     .transform((value) => value || undefined)
     .optional();
 
@@ -15,14 +18,14 @@ export const leadContactSchema = z
     name: z
       .string()
       .trim()
-      .min(2, "Укажите имя — минимум 2 символа.")
-      .max(120),
-    email: z.email("Укажите корректный email."),
-    phone: optionalTrimmedString(40),
+      .min(2, "name_too_short")
+      .max(120, "name_too_long"),
+    email: z.email("email_invalid"),
+    phone: optionalTrimmedString(40, "phone_too_long"),
     contactPreference: contactPreferenceSchema,
-    comment: optionalTrimmedString(1_000),
+    comment: optionalTrimmedString(1_000, "comment_too_long"),
     consent: z.literal(true, {
-      error: "Подтвердите согласие на обработку данных.",
+      error: "consent_required",
     }),
     consentedAt: z.iso.datetime(),
   })
@@ -30,7 +33,7 @@ export const leadContactSchema = z
     if (contact.contactPreference === "phone" && !contact.phone) {
       context.addIssue({
         code: "custom",
-        message: "Укажите телефон для связи.",
+        message: "phone_required",
         path: ["phone"],
       });
     }

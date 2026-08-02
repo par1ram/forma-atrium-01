@@ -1,11 +1,23 @@
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 
-export const alt =
-  "FORMA Architecture — интерактивный проект ATRIUM 01";
+import { isSiteLocale } from "@/shared/config/i18n";
+import { getDictionary } from "@/shared/config/i18n/server";
+
 export const contentType = "image/png";
 export const size = { height: 630, width: 1200 };
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!isSiteLocale(locale)) {
+    notFound();
+  }
+  const dictionary = getDictionary(locale);
+
   return new ImageResponse(
     (
       <div
@@ -32,7 +44,7 @@ export default function OpenGraphImage() {
         >
           <span>FORMA</span>
           <span style={{ color: "rgba(240,236,227,0.58)" }}>
-            Private architecture · 01
+            {dictionary.hero.eyebrow}
           </span>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -45,7 +57,9 @@ export default function OpenGraphImage() {
               textTransform: "uppercase",
             }}
           >
-            Interactive architecture
+            {locale === "en"
+              ? "Interactive architecture"
+              : "Интерактивная архитектура"}
           </span>
           <span
             style={{
@@ -68,7 +82,7 @@ export default function OpenGraphImage() {
             paddingTop: 24,
           }}
         >
-          <span>Исследуйте · Настройте · Получите расчёт</span>
+          <span>{dictionary.metadata.socialTagline}</span>
           <span>2026</span>
         </div>
       </div>
