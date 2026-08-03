@@ -18,6 +18,7 @@ import {
 } from "@/features/select-experience-mode";
 import { useExperienceStore } from "@/features/explore-building";
 import { analytics } from "@/features/track-analytics";
+import type { LandingDictionary } from "@/shared/config/i18n";
 import { atriumModelPath } from "@/shared/config/three-assets";
 import { errorReporter } from "@/shared/lib/error-reporting";
 
@@ -77,7 +78,11 @@ function getForcedMode(): ExperienceMode | null {
   return null;
 }
 
-export function ExperienceLayer() {
+export function ExperienceLayer({
+  copy,
+}: {
+  copy: LandingDictionary["experience"];
+}) {
   const [mode, setMode] = useState<ExperienceMode | null>(null);
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -193,18 +198,18 @@ export function ExperienceLayer() {
 
   const status =
     mode === null
-      ? "Проверяем графику…"
+      ? copy.checking
       : mode === "fallback"
         ? fallbackReason === "unavailable"
-          ? "WebGL недоступен"
+          ? copy.webglUnavailable
             : fallbackReason === "render-error"
-              ? "Ошибка 3D"
-              : "Fallback"
+              ? copy.renderError
+              : copy.fallback
         : ready
           ? "3D · MAX"
           : progress > 0
-            ? `Загружаем 3D · ${progress}%`
-            : "Подготавливаем 3D…";
+            ? `${copy.loading} · ${progress}%`
+            : copy.preparing;
   const revealStateClass = ready ? "opacity-0" : "opacity-100";
   const webglExperience =
     mode !== null && mode !== "fallback" ? (

@@ -1,9 +1,6 @@
 import "server-only";
 
-import {
-  configurationOptions,
-  type Configuration,
-} from "@/entities/configuration";
+import type { Configuration } from "@/entities/configuration";
 import { calculateEstimate } from "@/entities/estimate";
 import {
   createWebhookLeadGateway,
@@ -11,6 +8,12 @@ import {
   type LeadGateway,
 } from "@/entities/lead/server";
 import { serverEnv } from "@/shared/config/env";
+import {
+  defaultSiteLocale,
+  isSiteLocale,
+  type SiteLocale,
+} from "@/shared/config/i18n";
+import { getDictionary } from "@/shared/config/i18n/server";
 import { errorReporter } from "@/shared/lib/error-reporting";
 
 import {
@@ -18,6 +21,7 @@ import {
   type LeadRequest,
   type LeadResponse,
 } from "../model/lead-request";
+import { localizeLeadIssues } from "../model/localize-lead-issues";
 import type { LeadRequestGuard } from "./lead-request-guard";
 import { getLeadRequestGuard } from "./lead-request-guard.server";
 
@@ -56,38 +60,28 @@ async function fingerprint(request: LeadRequest) {
   ).join("");
 }
 
-function getConfigurationLabels(configuration: Configuration) {
-  const entries = Object.entries(configuration) as Array<
-    [keyof Configuration, Configuration[keyof Configuration]]
-  >;
+function getConfigurationLabels(
+  configuration: Configuration,
+  locale: SiteLocale,
+) {
+  const options = getDictionary(locale).configurator.options;
 
-  return Object.fromEntries(
-    entries.map(([group, value]) => {
-      const option = configurationOptions[group].find(
-        (candidate) => candidate.value === value,
-      );
-      return [group, option?.label ?? value];
-    }),
-  );
+  return {
+    facade: options.facade[configuration.facade].label,
+    glazing: options.glazing[configuration.glazing].label,
+    package: options.package[configuration.package].label,
+  };
 }
 
-function getFieldErrors(
-  issues: Array<{ message: string; path: PropertyKey[] }>,
-) {
-  const fieldErrors: Record<string, string[]> = {};
-
-  for (const issue of issues) {
-    const path = issue.path
-      .filter((part) => typeof part === "string")
-      .join(".");
-    const field = path.startsWith("contact.")
-      ? path.slice("contact.".length)
-      : path;
-
-    fieldErrors[field] = [...(fieldErrors[field] ?? []), issue.message];
+function readRequestLocale(payload: unknown): SiteLocale {
+  if (payload && typeof payload === "object") {
+    const locale = (payload as Record<string, unknown>).locale;
+    if (isSiteLocale(locale)) {
+      return locale;
+    }
   }
 
-  return fieldErrors;
+  return defaultSiteLocale;
 }
 
 function successResponse(
@@ -122,14 +116,19 @@ export async function processLeadRequest({
   headers,
   payload,
 }: ProcessLeadInput): Promise<ProcessLeadResult> {
+  const requestedLocale = readRequestLocale(payload);
+  const dictionary = getDictionary(requestedLocale);
   const parsed = leadRequestSchema.safeParse(payload);
 
   if (!parsed.success) {
     return {
       body: {
         code: "invalid_request",
-        fieldErrors: getFieldErrors(parsed.error.issues),
-        message: "Проверьте отмеченные поля и отправьте заявку ещё раз.",
+        fieldErrors: localizeLeadIssues(
+          parsed.error.issues,
+          dictionary.validation,
+        ),
+        message: dictionary.api.invalidRequest,
         ok: false,
         retryable: false,
       },
@@ -138,6 +137,7 @@ export async function processLeadRequest({
   }
 
   const request = parsed.data;
+  const requestDictionary = getDictionary(request.locale);
   const estimate = calculateEstimate(request.configuration);
 
   if (request.website) {
@@ -158,7 +158,7 @@ export async function processLeadRequest({
       return {
         body: {
           code: "idempotency_conflict",
-          message: "Данные заявки изменились. Обновите страницу и повторите.",
+          message: requestDictionary.api.idempotencyConflict,
           ok: false,
           retryable: false,
         },
@@ -184,7 +184,7 @@ export async function processLeadRequest({
       return {
         body: {
           code: "request_in_progress",
-          message: "Заявка уже отправляется. Подождите немного и повторите.",
+          message: requestDictionary.api.requestInProgress,
           ok: false,
           retryable: true,
         },
@@ -203,8 +203,7 @@ export async function processLeadRequest({
     return {
       body: {
         code: "crm_unavailable",
-        message:
-          "Сервис заявки временно недоступен. Данные сохранены в форме — попробуйте ещё раз.",
+        message: requestDictionary.api.temporarilyUnavailable,
         ok: false,
         retryable: true,
       },
@@ -231,8 +230,7 @@ export async function processLeadRequest({
     return {
       body: {
         code: "crm_unavailable",
-        message:
-          "Сервис заявки временно недоступен. Данные сохранены в форме — попробуйте ещё раз.",
+        message: requestDictionary.api.temporarilyUnavailable,
         ok: false,
         retryable: true,
       },
@@ -251,8 +249,7 @@ export async function processLeadRequest({
     return {
       body: {
         code: "rate_limited",
-        message:
-          "Слишком много попыток. Подождите несколько минут и повторите.",
+        message: requestDictionary.api.rateLimited,
         ok: false,
         retryable: true,
       },
@@ -275,13 +272,18 @@ export async function processLeadRequest({
         configuration: {
           ...request.configuration,
           ...Object.fromEntries(
-            Object.entries(getConfigurationLabels(request.configuration)).map(
+            Object.entries(
+              getConfigurationLabels(
+                request.configuration,
+                request.locale,
+              ),
+            ).map(
               ([key, value]) => [`${key}Label`, value],
             ),
           ),
         },
         contact: request.contact,
-        context: request.context,
+        context: { ...request.context, locale: request.locale },
         estimate,
       },
       {
@@ -326,8 +328,7 @@ export async function processLeadRequest({
     return {
       body: {
         code: "crm_unavailable",
-        message:
-          "Не удалось связаться с менеджером. Данные сохранены в форме — попробуйте ещё раз или напишите на hello@forma.example.",
+        message: requestDictionary.api.managerUnavailable,
         ok: false,
         retryable: true,
       },

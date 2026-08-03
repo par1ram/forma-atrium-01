@@ -23,6 +23,7 @@ const request = {
     qualityTier: "fallback",
   },
   idempotencyKey: "c8283e22-d424-46f6-b9dd-7e2dc5c95ee8",
+  locale: "ru",
   website: "",
 };
 
@@ -31,6 +32,7 @@ describe("leadRequestSchema", () => {
     expect(leadRequestSchema.parse(request)).toMatchObject({
       clientEstimateId: "A01-LL-STA-COM",
       configuration: { package: "comfort" },
+      locale: "ru",
     });
   });
 
@@ -41,5 +43,11 @@ describe("leadRequestSchema", () => {
         configuration: { ...request.configuration, package: "ultra" },
       }).success,
     ).toBe(false);
+  });
+
+  it("defaults older clients to English", () => {
+    expect(
+      leadRequestSchema.parse({ ...request, locale: undefined }).locale,
+    ).toBe("en");
   });
 });

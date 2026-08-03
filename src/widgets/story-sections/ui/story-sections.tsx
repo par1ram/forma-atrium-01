@@ -6,37 +6,35 @@ import { buildingHotspots } from "@/entities/building/model";
 import { useExperienceStore } from "@/features/explore-building";
 import { HotspotPanel } from "@/features/inspect-hotspot";
 import { analytics } from "@/features/track-analytics";
+import type { LandingDictionary } from "@/shared/config/i18n";
 
 import { StoryController } from "./story-controller";
 
-const chapters = [
-  {
-    id: "form",
-    number: "02",
-    eyebrow: "Spatial composition",
-    title: "Тяжёлый объём парит над прозрачным жилым уровнем.",
-    body: "Консоль длиной 6,8 метра формирует вход, глубокую тень и защищённую террасу. Дом раскрывается внутрь — к саду и воде.",
-    align: "left",
-  },
-  {
-    id: "detail",
-    number: "03",
-    eyebrow: "Material intelligence",
-    title: "Камень, стекло и дерево меняются вместе со светом.",
-    body: "Подойдите ближе. Пять точек раскрывают конструкцию, внутренний сад, панорамное остекление и климатический контур.",
-    align: "right",
-  },
-  {
-    id: "personalize",
-    number: "04",
-    eyebrow: "Personal configuration",
-    title: "Меняйте характер дома, не разрушая его архитектуру.",
-    body: "Выберите материал оболочки, сценарий остекления и глубину комплектации. Расчёт, URL и заявка обновятся одновременно.",
-    align: "left",
-  },
-] as const;
-
-export function StorySections() {
+export function StorySections({
+  copy,
+}: {
+  copy: Pick<LandingDictionary, "hotspots" | "story">;
+}) {
+  const chapters = [
+    {
+      ...copy.story.chapters.form,
+      align: "left",
+      id: "form",
+      number: "02",
+    },
+    {
+      ...copy.story.chapters.detail,
+      align: "right",
+      id: "detail",
+      number: "03",
+    },
+    {
+      ...copy.story.chapters.personalize,
+      align: "left",
+      id: "personalize",
+      number: "04",
+    },
+  ] as const;
   const activeChapter = useExperienceStore((state) => state.activeChapter);
   const activeHotspot = useExperienceStore((state) => state.activeHotspot);
   const setActiveHotspot = useExperienceStore(
@@ -108,20 +106,24 @@ export function StorySections() {
               </p>
               <p className="mt-10 font-mono text-[0.58rem] uppercase tracking-[0.18em] text-text/42">
                 {activeChapter === chapter.id
-                  ? "Текущая глава"
-                  : "Прокрутите для перехода"}
+                  ? copy.story.currentChapter
+                  : copy.story.nextChapter}
               </p>
             </div>
 
             {chapter.id === "detail" ? (
               <div className="self-end lg:col-start-1 lg:row-start-1">
                 <p className="mb-4 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/55">
-                  Точки интереса
+                  {copy.story.hotspotsLabel}
                 </p>
                 <div className="grid">
                   {buildingHotspots.map((hotspot, index) => (
                     <button
-                      aria-label={`Открыть: ${hotspot.title}`}
+                      aria-label={
+                        copy.story.openHotspot +
+                        ": " +
+                        copy.hotspots.items[hotspot.id].title
+                      }
                       className="group grid min-h-16 grid-cols-[2.5rem_1fr_auto] items-center gap-4 border-t border-text/18 py-3 text-left text-sm transition-colors duration-200 hover:border-text/45 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-text"
                       data-hotspot-trigger={hotspot.id}
                       key={hotspot.id}
@@ -138,7 +140,7 @@ export function StorySections() {
                       <span className="font-mono text-[0.58rem] text-text/38 transition-colors group-hover:text-accent">
                         0{index + 1}
                       </span>
-                      <span>{hotspot.title}</span>
+                      <span>{copy.hotspots.items[hotspot.id].title}</span>
                       <span className="h-px w-8 origin-right bg-text/22 transition-transform duration-300 group-hover:scale-x-150 group-hover:bg-text/55" />
                     </button>
                   ))}
@@ -151,6 +153,7 @@ export function StorySections() {
       ))}
       <HotspotPanel
         activeHotspot={activeHotspot}
+        copy={copy.hotspots}
         onClose={closeHotspot}
       />
     </div>

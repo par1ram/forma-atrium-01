@@ -12,6 +12,11 @@ import type {
   ContactPreference,
   LeadContact,
 } from "@/entities/lead";
+import type {
+  LandingDictionary,
+  LeadValidationCopy,
+  SiteLocale,
+} from "@/shared/config/i18n";
 import { readAnonymousSessionId } from "@/shared/lib/session";
 
 import { submitLead } from "../api/submit-lead";
@@ -19,8 +24,12 @@ import type { LeadRequest } from "../model/lead-request";
 
 interface LeadFormProps {
   configuration: Configuration;
+  copy: LandingDictionary["leadForm"];
   estimateId: string;
+  locale: SiteLocale;
   onEvent?: (event: LeadFormEvent) => void;
+  unreadableResponse: string;
+  validationCopy: LeadValidationCopy;
 }
 
 export interface LeadFormEvent {
@@ -101,6 +110,7 @@ function getContact(formData: FormData) {
 
 function validateContact(
   input: ReturnType<typeof getContact>,
+  copy: LeadValidationCopy,
 ):
   | { contact: LeadContact; errors: null }
   | { contact: null; errors: FieldErrors } {
@@ -113,29 +123,27 @@ function validateContact(
     input.contactPreference === "phone" ? "phone" : "email";
 
   if (name.length < 2) {
-    errors.name = ["Укажите имя — минимум 2 символа."];
+    errors.name = [copy.nameTooShort];
   } else if (name.length > 120) {
-    errors.name = ["Сократите имя до 120 символов."];
+    errors.name = [copy.nameTooLong];
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = ["Укажите корректный email."];
+    errors.email = [copy.emailInvalid];
   }
 
   if (phone.length > 40) {
-    errors.phone = ["Сократите телефон до 40 символов."];
+    errors.phone = [copy.phoneTooLong];
   } else if (contactPreference === "phone" && !phone) {
-    errors.phone = ["Укажите телефон для связи."];
+    errors.phone = [copy.phoneRequired];
   }
 
   if (comment.length > 1_000) {
-    errors.comment = ["Сократите комментарий до 1000 символов."];
+    errors.comment = [copy.commentTooLong];
   }
 
   if (!input.consent) {
-    errors.consent = [
-      "Подтвердите согласие на обработку данных.",
-    ];
+    errors.consent = [copy.consentRequired];
   }
 
   if (Object.keys(errors).length > 0) {
@@ -174,8 +182,12 @@ function FieldError({
 
 export function LeadForm({
   configuration,
+  copy,
   estimateId,
+  locale,
   onEvent,
+  unreadableResponse,
+  validationCopy,
 }: LeadFormProps) {
   const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
   const formRef = useRef<HTMLFormElement>(null);
@@ -209,7 +221,10 @@ export function LeadForm({
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const validation = validateContact(getContact(formData));
+    const validation = validateContact(
+      getContact(formData),
+      validationCopy,
+    );
 
     if (validation.errors) {
       const nextErrors = validation.errors;
@@ -229,6 +244,7 @@ export function LeadForm({
         contact: validation.contact,
         context: readExperienceContext(),
         idempotencyKey: crypto.randomUUID(),
+        locale,
         website: String(formData.get("website") ?? ""),
       };
       pendingRequest.current = request;
@@ -244,12 +260,12 @@ export function LeadForm({
     let response: Awaited<ReturnType<typeof submitLead>>;
 
     try {
-      response = await submitLead(request);
+      response = await submitLead(request, unreadableResponse);
     } catch {
       response = {
         code: "crm_unavailable",
         message:
-          "Соединение прервалось. Данные остались в форме — попробуйте ещё раз.",
+          copy.connectionError,
         ok: false,
         retryable: true,
       };
@@ -297,14 +313,13 @@ export function LeadForm({
         tabIndex={-1}
       >
         <p className="font-mono text-[0.68rem] uppercase tracking-[0.18em] text-text/55">
-          Заявка принята
+          {copy.successEyebrow}
         </p>
         <h3 className="mt-4 max-w-xl text-3xl font-light tracking-[-0.04em] sm:text-4xl">
-          Менеджер свяжется с вами в течение рабочего дня.
+          {copy.successTitle}
         </h3>
         <p className="mt-4 text-text/62">
-          Конфигурация: {status.estimateId}. На встрече уточним участок,
-          сроки и состав проекта.
+          {copy.successPrefix}: {status.estimateId}. {copy.successSuffix}
         </p>
       </div>
     );
@@ -312,7 +327,7 @@ export function LeadForm({
 
   return (
     <form
-      aria-label="Заявка на архитектурный проект"
+      aria-label={copy.ariaLabel}
       className="grid gap-5"
       noValidate
       onChange={() => {
@@ -324,20 +339,20 @@ export function LeadForm({
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm text-text/70">
-          Имя
+          {copy.nameLabel}
           <input
             aria-describedby={errors.name ? "name-error" : undefined}
             aria-invalid={Boolean(errors.name)}
             autoComplete="name"
             className={fieldClassName}
             name="name"
-            placeholder="Как к вам обращаться…"
+            placeholder={copy.namePlaceholder}
             required
           />
           <FieldError errors={errors} name="name" />
         </label>
         <label className="block text-sm text-text/70">
-          Email
+          {copy.emailLabel}
           <input
             aria-describedby={errors.email ? "email-error" : undefined}
             aria-invalid={Boolean(errors.email)}
@@ -353,7 +368,7 @@ export function LeadForm({
           <FieldError errors={errors} name="email" />
         </label>
         <label className="block text-sm text-text/70">
-          Телефон, если удобнее звонок
+          {copy.phoneLabel}
           <input
             aria-describedby={errors.phone ? "phone-error" : undefined}
             aria-invalid={Boolean(errors.phone)}
@@ -361,19 +376,19 @@ export function LeadForm({
             className={fieldClassName}
             inputMode="tel"
             name="phone"
-            placeholder="+7 999 000-00-00"
+            placeholder={copy.phonePlaceholder}
             type="tel"
           />
           <FieldError errors={errors} name="phone" />
         </label>
         <fieldset>
           <legend className="text-sm text-text/70">
-            Предпочтительный способ связи
+            {copy.preferenceLabel}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2">
             {[
               ["email", "Email"],
-              ["phone", "Телефон"],
+              ["phone", copy.phonePreference],
             ].map(([value, label]) => (
               <label
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-text/24 px-4 text-text/78 transition-[border-color,color,background-color] duration-200 has-checked:border-text has-checked:bg-text/8 has-checked:text-text"
@@ -393,13 +408,13 @@ export function LeadForm({
       </div>
 
       <label className="block text-sm text-text/70">
-        Комментарий
+        {copy.commentLabel}
         <textarea
           className={`${fieldClassName} min-h-20 resize-y`}
           autoComplete="off"
           maxLength={1_000}
           name="comment"
-          placeholder="Расскажите об участке, сроках или задачах проекта…"
+          placeholder={copy.commentPlaceholder}
         />
       </label>
 
@@ -408,7 +423,7 @@ export function LeadForm({
         className="absolute -left-[10000px] h-px w-px overflow-hidden"
       >
         <label>
-          Сайт
+          {copy.websiteLabel}
           <input
             autoComplete="off"
             name="website"
@@ -429,8 +444,7 @@ export function LeadForm({
           type="checkbox"
         />
         <span>
-          Согласен на обработку контактных данных для обсуждения проекта.
-          Данные не передаются в аналитику.
+          {copy.consent}
           <FieldError errors={errors} name="consent" />
         </span>
       </label>
@@ -441,7 +455,7 @@ export function LeadForm({
           role="alert"
         >
           {status.message}
-          {status.retryable ? " Введённые данные сохранены." : ""}
+          {status.retryable ? copy.savedSuffix : ""}
         </p>
       ) : null}
 
@@ -452,21 +466,20 @@ export function LeadForm({
           type="submit"
         >
           {status.kind === "submitting"
-            ? "Отправляем…"
+            ? copy.submittingAction
             : status.kind === "error"
-              ? "Повторить отправку"
-              : "Отправить проект"}
+              ? copy.retryAction
+              : copy.submitAction}
         </button>
         <p aria-live="polite" className="text-sm text-text/50">
           {status.kind === "submitting"
-            ? "Передаём конфигурацию менеджеру."
-            : `К заявке прикрепится расчёт ${estimateId}.`}
+            ? copy.submittingHint
+            : copy.estimateHint + " " + estimateId + "."}
         </p>
       </div>
       {demoMode ? (
         <p className="max-w-2xl text-xs leading-5 text-text/42">
-          Демо-режим портфолио: форма проверяет весь сценарий, но не
-          отправляет контактные данные во внешнюю CRM.
+          {copy.demoNotice}
         </p>
       ) : null}
     </form>

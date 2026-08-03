@@ -9,8 +9,21 @@ import {
   type LeadFormEvent,
 } from "@/features/submit-lead";
 import { analytics } from "@/features/track-analytics";
+import type {
+  LandingDictionary,
+  SiteLocale,
+} from "@/shared/config/i18n";
 
-export function LeadSection() {
+export function LeadSection({
+  copy,
+  locale,
+}: {
+  copy: Pick<
+    LandingDictionary,
+    "api" | "leadForm" | "leadSection" | "validation"
+  >;
+  locale: SiteLocale;
+}) {
   const configuration = useConfigurationStore(
     (state) => state.configuration,
   );
@@ -35,31 +48,31 @@ export function LeadSection() {
       <div className="relative mx-auto grid w-full max-w-site gap-5 lg:grid-cols-[0.58fr_1.42fr]">
         <div className="border border-text/12 bg-text/[0.025] p-4 backdrop-blur-xl sm:p-5">
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.2em] text-text/48">
-            08 / Contact
+            {copy.leadSection.eyebrow}
           </p>
           <dl className="mt-6 grid gap-4 text-sm text-text/52">
             <div className="border-t border-text/12 pt-4">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/36">
-                Формат
+                {copy.leadSection.formatLabel}
               </dt>
               <dd className="mt-2 text-sm text-text">
-                Персональная архитектура
+                {copy.leadSection.formatValue}
               </dd>
             </div>
             <div className="border-t border-text/12 pt-4">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/36">
-                Первый шаг
+                {copy.leadSection.firstStepLabel}
               </dt>
               <dd className="mt-2 text-sm text-text">
-                30-минутный проектный бриф
+                {copy.leadSection.firstStepValue}
               </dd>
             </div>
             <div className="border-t border-text/12 pt-4">
               <dt className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-text/36">
-                Расчёт
+                {copy.leadSection.estimateLabel}
               </dt>
               <dd className="mt-2 text-sm text-text">
-                Расчёт {estimate.estimateId}
+                {copy.leadSection.estimateLabel} {estimate.estimateId}
               </dd>
             </div>
           </dl>
@@ -69,17 +82,20 @@ export function LeadSection() {
             className="max-w-5xl text-balance text-[clamp(2.4rem,4.8vw,5.4rem)] font-light leading-[0.9] tracking-[-0.06em]"
             id="lead-title"
           >
-            Передайте конфигурацию менеджеру.
+            {copy.leadSection.title}
           </h2>
           <p className="mt-5 max-w-2xl text-pretty text-base leading-7 text-text/62">
-            Отправьте проект менеджеру FORMA. Мы сверим исходные данные и
-            подготовим следующий уровень расчёта без потери выбранных решений.
+            {copy.leadSection.description}
           </p>
           <div className="mt-8">
             <LeadForm
               configuration={configuration}
+              copy={copy.leadForm}
               estimateId={estimate.estimateId}
+              locale={locale}
               onEvent={handleLeadEvent}
+              unreadableResponse={copy.api.unreadableResponse}
+              validationCopy={copy.validation}
             />
           </div>
         </div>

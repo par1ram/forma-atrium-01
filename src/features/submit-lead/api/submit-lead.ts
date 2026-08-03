@@ -62,6 +62,7 @@ function parseLeadResponse(payload: unknown): LeadResponse | null {
 
 export async function submitLead(
   request: LeadRequest,
+  unreadableResponse: string,
 ): Promise<LeadResponse> {
   const response = await fetch("/api/leads", {
     body: JSON.stringify(request),
@@ -74,8 +75,7 @@ export async function submitLead(
   if (!parsed) {
     return {
       code: "crm_unavailable",
-      message:
-        "Ответ сервера не удалось прочитать. Попробуйте отправить заявку ещё раз.",
+      message: unreadableResponse,
       ok: false,
       retryable: true,
     };

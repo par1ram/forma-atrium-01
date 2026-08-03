@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { configurationSchema } from "@/entities/configuration/schema";
 import { leadContactSchema } from "@/entities/lead";
+import {
+  defaultSiteLocale,
+  siteLocales,
+} from "@/shared/config/i18n";
 
 const optionalMetadata = z
   .string()
@@ -33,6 +37,7 @@ export const leadRequestSchema = z.object({
   contact: leadContactSchema,
   context: leadContextSchema,
   idempotencyKey: z.uuid(),
+  locale: z.enum(siteLocales).default(defaultSiteLocale),
   website: z.string().max(200).default(""),
 });
 
